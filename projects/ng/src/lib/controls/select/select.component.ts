@@ -45,9 +45,13 @@ import type { SardanapalDictionarySource } from '../sources';
  * the host as `dynamicField`, after a short pause. Scrolling to the bottom of the
  * list loads the next page and appends it, until the host's `totalCount` is
  * reached (or, without one, a page comes back short). `dictionaryFields` is the
- * search VM and is sent as `fields`. A selected key that is not in the loaded
- * rows shows no label. Without a `dictionary`, the user filters the static
- * `options` in the browser.
+ * search VM and is sent as `fields`. Without a `dictionary`, the user filters the
+ * static `options` in the browser.
+ *
+ * A selected key keeps its label when its row leaves the list (a new search, a
+ * reload, new `options`): the control remembers the option it was picked from.
+ * For a value the control never loaded, such as the saved value of an edit form,
+ * pass its label in `selectedOptions`.
  *
  * The value is the key, an array of keys with `multiple`, or `null` when cleared.
  */
@@ -55,7 +59,7 @@ import type { SardanapalDictionarySource } from '../sources';
   selector: 's-select',
   imports: [FormsModule, NzSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [':host { display: block; }', 'nz-select { width: 100%; }'],
+  styleUrl: './select.component.css',
   templateUrl: './select.component.html',
 })
 export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
@@ -72,6 +76,8 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
   @Input() dictionaryFields: Record<string, unknown> | null = null;
   /** Rows per `$getDictionary` call. */
   @Input() dictionaryPageSize = DEFAULT_PAGE_SIZE;
+  /** Labels for selected keys the list may not contain, such as the saved value of an edit form. */
+  @Input() selectedOptions: ReadonlyArray<SelectOption<TKey>> = [];
   @Input({ transform: booleanAttribute }) multiple = false;
   @Input() placeholder = '';
   @Input({ transform: booleanAttribute }) allowClear = true;
@@ -90,9 +96,20 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
   private loadedText = '';
   private loadedPage = 0;
 
+  /** The option of each selected key, so its label survives the row leaving the list. */
+  private readonly remembered = signal<ReadonlyMap<TKey, SelectOption<TKey>>>(new Map());
+
   protected readonly items = computed(() =>
     this.currentDictionary() ? this.loaded() : this.currentOptions(),
   );
+  /** Selected options missing from `items`. Rendered hidden: not offered in the list, but labelled in the box. */
+  protected readonly keptItems = computed(() => {
+    const listed = new Set(this.items().map((option) => option.key));
+    const remembered = this.remembered();
+    return this.selectedKeys(this.value())
+      .filter((key) => !listed.has(key) && remembered.has(key))
+      .map((key) => remembered.get(key)!);
+  });
   protected readonly serverSearch = computed(() => !!this.currentDictionary());
 
   constructor() {
@@ -124,6 +141,19 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
     if ('dictionary' in changes || 'dictionaryFields' in changes) {
       this.reload$.next();
     }
+    if ('options' in changes || 'selectedOptions' in changes) {
+      this.remember();
+    }
+  }
+
+  override writeValue(value: TKey | TKey[] | null): void {
+    super.writeValue(value);
+    this.remember();
+  }
+
+  protected onModelChange(value: TKey | TKey[] | null): void {
+    this.updateValue(value);
+    this.remember();
   }
 
   protected label(option: SelectOption<TKey>): string {
@@ -167,6 +197,7 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
         const page = (result.data?.list ?? []) as ReadonlyArray<SelectOption<TKey>>;
         const rows = pageIndex === 0 ? page : this.append(this.loaded(), page);
         this.loaded.set(rows);
+        this.remember();
         this.loadedText = text;
         this.loadedPage = pageIndex;
         this.hasMore.set(this.morePages(page.length, rows.length, result.data?.searchModel?.totalCount));
@@ -178,6 +209,36 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
       }),
       finalize(() => this.loading.set(false)),
     );
+  }
+
+  /**
+   * Keeps one option per selected key: from the list when it is there, else the
+   * one remembered earlier, else `selectedOptions`. Keys no longer selected are dropped.
+   */
+  private remember(): void {
+    const keys = this.selectedKeys(this.value());
+    const previous = this.remembered();
+    if (keys.length === 0 && previous.size === 0) {
+      return;
+    }
+    const next = new Map<TKey, SelectOption<TKey>>();
+    for (const key of keys) {
+      const option =
+        this.items().find((item) => item.key === key) ??
+        previous.get(key) ??
+        this.selectedOptions.find((item) => item.key === key);
+      if (option) {
+        next.set(key, option);
+      }
+    }
+    this.remembered.set(next);
+  }
+
+  private selectedKeys(value: TKey | TKey[] | null): TKey[] {
+    if (value === null || value === undefined) {
+      return [];
+    }
+    return Array.isArray(value) ? value : [value];
   }
 
   private failPage(pageIndex: number): void {

@@ -25,6 +25,7 @@ type DictionaryCall = {
       [dictionary]="dictionary()"
       [dictionaryFields]="fields()"
       [dictionaryPageSize]="pageSize"
+      [selectedOptions]="selectedOptions()"
       [multiple]="multiple"
     />
   `,
@@ -37,6 +38,7 @@ class SelectHostComponent {
   ];
   multiple = false;
   pageSize = 25;
+  readonly selectedOptions = signal<SelectOption<number>[]>([]);
   readonly dictionary = signal<SardanapalDictionarySource | null>(null);
   readonly fields = signal<Record<string, unknown> | null>(null);
 }
@@ -101,6 +103,26 @@ class SelectTestKit {
   static labels(fixture: ComponentFixture<unknown>): string[] {
     const select: NzSelectComponent = SelectTestKit.select(fixture).componentInstance;
     return select.listOfNzOptionComponent.map((option: NzOptionComponent) => String(option.nzLabel));
+  }
+
+  /** Labels the dropdown offers; hidden options only label the selection. */
+  static offered(fixture: ComponentFixture<unknown>): string[] {
+    const select: NzSelectComponent = SelectTestKit.select(fixture).componentInstance;
+    return select.listOfNzOptionComponent
+      .filter((option: NzOptionComponent) => !option.nzHide)
+      .map((option: NzOptionComponent) => String(option.nzLabel));
+  }
+
+  static selectionText(fixture: ComponentFixture<unknown>): string | undefined {
+    return fixture.nativeElement.querySelector('.ant-select-selection-item')?.textContent?.trim();
+  }
+
+  static async search(fixture: ComponentFixture<unknown>, text: string): Promise<void> {
+    vi.useFakeTimers();
+    SelectTestKit.select(fixture).triggerEventHandler('nzOnSearch', text);
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
+    await SelectTestKit.settle(fixture);
   }
 
   static select(fixture: ComponentFixture<unknown>) {
@@ -333,6 +355,79 @@ describe('s-select', () => {
 
     expect(dictionary.$getDictionary).toHaveBeenLastCalledWith(expect.objectContaining({ pageIndex: 1 }));
     expect(SelectTestKit.labels(fixture)).toEqual(['Tehran', 'Fars', 'Gilan', 'Yazd']);
+  });
+
+  it('keeps the label of a picked key after a search drops its row', async () => {
+    const dictionary = SelectTestKit.dictionary((call) =>
+      of(ControlTestKit.page(call.dynamicField ? SelectTestKit.cities : SelectTestKit.provinces)) as never,
+    );
+    const fixture = await SelectTestKit.renderPaged(dictionary);
+    SelectTestKit.select(fixture).triggerEventHandler('ngModelChange', 2);
+    await SelectTestKit.settle(fixture);
+
+    await SelectTestKit.search(fixture, 'sh');
+
+    expect(fixture.componentInstance.control.value).toBe(2);
+    expect(SelectTestKit.selectionText(fixture)).toBe('Fars');
+    expect(SelectTestKit.offered(fixture)).toEqual(['Tehran', 'Shiraz']);
+  });
+
+  it('keeps the label of a value set from code once a loaded page has shown it', async () => {
+    const dictionary = SelectTestKit.dictionary((call) =>
+      of(ControlTestKit.page(call.dynamicField ? SelectTestKit.cities : SelectTestKit.provinces)) as never,
+    );
+    const fixture = await SelectTestKit.renderPaged(dictionary);
+    fixture.componentInstance.control.setValue(1);
+    await SelectTestKit.settle(fixture);
+
+    await SelectTestKit.search(fixture, 'x');
+
+    expect(SelectTestKit.selectionText(fixture)).toBe('Tehran');
+  });
+
+  it('labels a saved value the list never loaded from selectedOptions', async () => {
+    const dictionary = SelectTestKit.answering(SelectTestKit.cities);
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.selectedOptions.set([{ key: 99, value: 'Kish' }]);
+    fixture.componentInstance.control.setValue(99);
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+
+    expect(SelectTestKit.selectionText(fixture)).toBe('Kish');
+    expect(SelectTestKit.offered(fixture)).toEqual(['Tehran', 'Shiraz']);
+  });
+
+  it('keeps every picked label with multiple', async () => {
+    const dictionary = SelectTestKit.dictionary((call) =>
+      of(ControlTestKit.page(call.dynamicField ? SelectTestKit.cities : SelectTestKit.provinces)) as never,
+    );
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.multiple = true;
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+    SelectTestKit.select(fixture).triggerEventHandler('ngModelChange', [1, 3]);
+    await SelectTestKit.settle(fixture);
+
+    await SelectTestKit.search(fixture, 'sh');
+
+    expect(SelectTestKit.labels(fixture)).toEqual(['Tehran', 'Shiraz', 'Tehran', 'Gilan']);
+    expect(SelectTestKit.offered(fixture)).toEqual(['Tehran', 'Shiraz']);
+  });
+
+  it('forgets a label once its key is no longer selected', async () => {
+    const dictionary = SelectTestKit.dictionary((call) =>
+      of(ControlTestKit.page(call.dynamicField ? SelectTestKit.cities : SelectTestKit.provinces)) as never,
+    );
+    const fixture = await SelectTestKit.renderPaged(dictionary);
+    SelectTestKit.select(fixture).triggerEventHandler('ngModelChange', 2);
+    SelectTestKit.select(fixture).triggerEventHandler('ngModelChange', null);
+    await SelectTestKit.settle(fixture);
+
+    await SelectTestKit.search(fixture, 'sh');
+    fixture.componentInstance.control.setValue(2);
+    await SelectTestKit.settle(fixture);
+
+    expect(SelectTestKit.labels(fixture)).toEqual(['Tehran', 'Shiraz']);
   });
 
   it('does not call the host when static options are scrolled to the bottom', async () => {

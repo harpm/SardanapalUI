@@ -1,6 +1,6 @@
 <nz-select
   [ngModel]="value()"
-  (ngModelChange)="updateValue($event)"
+  (ngModelChange)="onModelChange($event)"
   [disabled]="disabled()"
   [nzMode]="multiple ? 'multiple' : 'default'"
   [nzPlaceHolder]="placeholder"
@@ -15,5 +15,8 @@
 >
   @for (option of items(); track option.key) {
     <nz-option [nzValue]="option.key" [nzLabel]="label(option)" />
+  }
+  @for (option of keptItems(); track option.key) {
+    <nz-option [nzValue]="option.key" [nzLabel]="label(option)" nzHide />
   }
 </nz-select>

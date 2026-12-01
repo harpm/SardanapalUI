@@ -10,6 +10,7 @@
   [nzServerSearch]="serverSearch()"
   nzShowSearch
   (nzOnSearch)="onSearch($event)"
+  (nzScrollToBottom)="onScrollToBottom()"
   (nzBlur)="markTouched()"
 >
   @for (option of items(); track option.key) {

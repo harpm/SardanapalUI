@@ -41,11 +41,13 @@ import type { SardanapalDictionarySource } from '../sources';
  * - `dictionary`: a panel client. The control calls `$getDictionary` when it is
  *   created and whenever `dictionary` or `dictionaryFields` changes.
  *
- * With a `dictionary`, it loads one page and sends what the user types to the
- * host as `dynamicField`, after a short pause. `dictionaryFields` is the search
- * VM and is sent as `fields`. A selected key that is not in the loaded rows
- * shows no label. Without a `dictionary`, the user filters the static `options`
- * in the browser.
+ * With a `dictionary`, it loads the first page and sends what the user types to
+ * the host as `dynamicField`, after a short pause. Scrolling to the bottom of the
+ * list loads the next page and appends it, until the host's `totalCount` is
+ * reached (or, without one, a page comes back short). `dictionaryFields` is the
+ * search VM and is sent as `fields`. A selected key that is not in the loaded
+ * rows shows no label. Without a `dictionary`, the user filters the static
+ * `options` in the browser.
  *
  * The value is the key, an array of keys with `multiple`, or `null` when cleared.
  */
@@ -81,6 +83,12 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
   private readonly currentOptions = signal<ReadonlyArray<SelectOption<TKey>>>([]);
   private readonly search$ = new Subject<string>();
   private readonly reload$ = new Subject<void>();
+  private readonly more$ = new Subject<void>();
+  /** True while the host has rows after the ones loaded. */
+  private readonly hasMore = signal(false);
+  /** Text and page of the last successful dictionary load; the next page continues from them. */
+  private loadedText = '';
+  private loadedPage = 0;
 
   protected readonly items = computed(() =>
     this.currentDictionary() ? this.loaded() : this.currentOptions(),
@@ -91,14 +99,16 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
     super();
 
     merge(
-      this.reload$.pipe(map(() => '')),
+      this.reload$.pipe(map(() => ({ text: '', pageIndex: 0 }))),
       this.search$.pipe(
         debounceTime(SardanapalSelectComponent.SEARCH_DEBOUNCE_MS),
         distinctUntilChanged(),
+        map((text) => ({ text, pageIndex: 0 })),
       ),
+      this.more$.pipe(map(() => ({ text: this.loadedText, pageIndex: this.loadedPage + 1 }))),
     )
       .pipe(
-        switchMap((text) => this.load(text)),
+        switchMap((request) => this.load(request.text, request.pageIndex)),
         takeUntilDestroyed(),
       )
       .subscribe();
@@ -126,40 +136,90 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
     }
   }
 
-  /** Loads the rows for the typed text. Failed requests are reported on the shared error channel. */
-  private load(text: string): Observable<void> {
+  /** Loads the next dictionary page when the list is scrolled to its end. */
+  protected onScrollToBottom(): void {
+    if (this.serverSearch() && this.hasMore() && !this.loading()) {
+      this.more$.next();
+    }
+  }
+
+  /**
+   * Loads one page for the typed text. Page 0 replaces the rows; a later page is
+   * appended. A failed first page empties the list; a failed later page keeps the
+   * rows, so the next scroll tries again. Failed requests are reported on the
+   * shared error channel.
+   */
+  private load(text: string, pageIndex: number): Observable<void> {
     const dictionary = this.dictionary;
     if (!dictionary) {
       this.loaded.set([]);
+      this.hasMore.set(false);
       return of(undefined);
     }
 
     this.loading.set(true);
-    return dictionary.$getDictionary(this.modelFor(text)).pipe(
-      tap((result) =>
-        this.loaded.set(
-          result.statusCode === StatusCode.Succeeded
-            ? ((result.data?.list ?? []) as ReadonlyArray<SelectOption<TKey>>)
-            : [],
-        ),
-      ),
+    return dictionary.$getDictionary(this.modelFor(text, pageIndex)).pipe(
+      tap((result) => {
+        if (result.statusCode !== StatusCode.Succeeded) {
+          this.failPage(pageIndex);
+          return;
+        }
+        const page = (result.data?.list ?? []) as ReadonlyArray<SelectOption<TKey>>;
+        const rows = pageIndex === 0 ? page : this.append(this.loaded(), page);
+        this.loaded.set(rows);
+        this.loadedText = text;
+        this.loadedPage = pageIndex;
+        this.hasMore.set(this.morePages(page.length, rows.length, result.data?.searchModel?.totalCount));
+      }),
       map(() => undefined),
       catchError(() => {
-        this.loaded.set([]);
+        this.failPage(pageIndex);
         return of(undefined);
       }),
       finalize(() => this.loading.set(false)),
     );
   }
 
-  private modelFor(text: string): {
+  private failPage(pageIndex: number): void {
+    if (pageIndex === 0) {
+      this.loaded.set([]);
+      this.hasMore.set(false);
+    }
+  }
+
+  /** Adds a page to the rows, skipping keys already loaded (rows can shift between pages). */
+  private append(
+    rows: ReadonlyArray<SelectOption<TKey>>,
+    page: ReadonlyArray<SelectOption<TKey>>,
+  ): ReadonlyArray<SelectOption<TKey>> {
+    const keys = new Set(rows.map((row) => row.key));
+    return [...rows, ...page.filter((option) => !keys.has(option.key))];
+  }
+
+  /** `pageSize` 0 is unpaged. Without a `totalCount` from the host, a full page means there may be more. */
+  private morePages(pageLength: number, loadedLength: number, totalCount: number | undefined): boolean {
+    if (this.dictionaryPageSize <= 0) {
+      return false;
+    }
+    if (totalCount && totalCount > 0) {
+      return loadedLength < totalCount;
+    }
+    return pageLength >= this.dictionaryPageSize;
+  }
+
+  private modelFor(
+    text: string,
+    pageIndex: number,
+  ): {
     fields: Record<string, unknown> | null;
     dynamicField: string;
+    pageIndex: number;
     pageSize: number;
   } {
     return {
       fields: this.dictionaryFields,
       dynamicField: text,
+      pageIndex,
       pageSize: this.dictionaryPageSize,
     };
   }

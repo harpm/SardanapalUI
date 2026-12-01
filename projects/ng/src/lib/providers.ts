@@ -13,6 +13,7 @@ import {
 } from '@harpm/sardanapal-client';
 import { SardanapalAuthService } from '@harpm/sardanapal-identity-client';
 import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
+import { SardanapalNgBackHandler } from './services/back-handler';
 import { SardanapalNgDirectionBridge } from './direction-bridge';
 import { SardanapalNgErrorToasts } from './error-toasts';
 import { SardanapalNgNotFoundInterceptor } from './not-found-interceptor';
@@ -26,8 +27,9 @@ import {
 
 /**
  * Entry point for an Angular host. Registers the shared HTTP client, the auth
- * service and the direction service under their tokens, and starts the direction
- * bridge and (unless turned off) the error toasts.
+ * service and the direction service under their tokens, and starts the back
+ * handler, the direction bridge and, unless turned off, the error toasts and
+ * the not-found interceptor.
  *
  * ```ts
  * export const appConfig: ApplicationConfig = {
@@ -94,6 +96,7 @@ export class SardanapalNg {
 
   /** Creates the services that must listen from the start. */
   private static start(): void {
+    inject(SardanapalNgBackHandler);
     inject(SardanapalNgDirectionBridge);
     if (inject(SARDANAPAL_NG_OPTIONS).errorToasts !== false) {
       inject(SardanapalNgErrorToasts);

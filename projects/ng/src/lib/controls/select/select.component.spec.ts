@@ -49,10 +49,18 @@ class SelectTestKit {
     { key: 11, value: 'Shiraz' },
   ];
 
+  /**
+   * A dictionary double. `titles` decides what `$resolveTitle` answers for a
+   * key; without it every key fails to resolve, so no label appears.
+   */
   static dictionary(
     respond: (call: DictionaryCall) => ReturnType<SardanapalDictionarySource['$getDictionary']>,
+    titles?: (key: number) => ReturnType<SardanapalDictionarySource['$resolveTitle']>,
   ) {
-    return { $getDictionary: vi.fn((call: DictionaryCall) => respond(call)) };
+    return {
+      $getDictionary: vi.fn((call: DictionaryCall) => respond(call)),
+      $resolveTitle: vi.fn((key: number) => (titles ? titles(key) : of(ControlTestKit.failed('no title')))),
+    };
   }
 
   static readonly provinces: SelectOption<number>[] = [
@@ -62,8 +70,11 @@ class SelectTestKit {
     { key: 4, value: 'Yazd' },
   ];
 
-  static answering(list: SelectOption<number>[]) {
-    return SelectTestKit.dictionary(() => of(ControlTestKit.page(list)) as never);
+  static answering(
+    list: SelectOption<number>[],
+    titles?: (key: number) => ReturnType<SardanapalDictionarySource['$resolveTitle']>,
+  ) {
+    return SelectTestKit.dictionary(() => of(ControlTestKit.page(list)) as never, titles);
   }
 
   /** Serves `rows` a page at a time; `withTotal` false sends `totalCount` 0, as a host that does not count. */
@@ -394,6 +405,93 @@ describe('s-select', () => {
     await SelectTestKit.settle(fixture);
 
     expect(SelectTestKit.selectionText(fixture)).toBe('Kish');
+    expect(SelectTestKit.offered(fixture)).toEqual(['Tehran', 'Shiraz']);
+  });
+
+  it('resolves the title of a saved value the list never loaded', async () => {
+    const dictionary = SelectTestKit.answering(SelectTestKit.cities, (key) =>
+      of(ControlTestKit.ok(`City ${key}`)),
+    );
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.control.setValue(99);
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+
+    expect(dictionary.$resolveTitle).toHaveBeenCalledTimes(1);
+    expect(dictionary.$resolveTitle).toHaveBeenCalledWith(99);
+    expect(SelectTestKit.selectionText(fixture)).toBe('City 99');
+    expect(SelectTestKit.offered(fixture)).toEqual(['Tehran', 'Shiraz']);
+  });
+
+  it('asks the host once per key, even after the key is deselected and picked again', async () => {
+    const dictionary = SelectTestKit.answering(SelectTestKit.cities, (key) =>
+      of(ControlTestKit.ok(`City ${key}`)),
+    );
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+    fixture.componentInstance.control.setValue(99);
+    await SelectTestKit.settle(fixture);
+    fixture.componentInstance.control.setValue(null);
+    await SelectTestKit.settle(fixture);
+    fixture.componentInstance.control.setValue(99);
+    await SelectTestKit.settle(fixture);
+
+    expect(dictionary.$resolveTitle).toHaveBeenCalledTimes(1);
+    expect(SelectTestKit.selectionText(fixture)).toBe('City 99');
+  });
+
+  it('keeps a resolved title after a search drops the row', async () => {
+    const dictionary = SelectTestKit.answering(SelectTestKit.cities, (key) =>
+      of(ControlTestKit.ok(`City ${key}`)),
+    );
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.control.setValue(99);
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+
+    await SelectTestKit.search(fixture, 'sh');
+
+    expect(SelectTestKit.selectionText(fixture)).toBe('City 99');
+    expect(SelectTestKit.offered(fixture)).toEqual(['Tehran', 'Shiraz']);
+  });
+
+  it('resolves each unknown key with multiple and leaves loaded keys alone', async () => {
+    const dictionary = SelectTestKit.answering(SelectTestKit.cities, (key) =>
+      of(ControlTestKit.ok(`City ${key}`)),
+    );
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.multiple = true;
+    fixture.componentInstance.control.setValue([10, 99]);
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+
+    expect(dictionary.$resolveTitle).toHaveBeenCalledTimes(1);
+    expect(dictionary.$resolveTitle).toHaveBeenCalledWith(99);
+    expect(SelectTestKit.labels(fixture)).toEqual(['Tehran', 'Shiraz', 'City 99']);
+  });
+
+  it('leaves no label when the host answers a failure envelope', async () => {
+    const dictionary = SelectTestKit.answering(SelectTestKit.cities);
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.control.setValue(99);
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+
+    expect(dictionary.$resolveTitle).toHaveBeenCalledWith(99);
+    expect(SelectTestKit.selectionText(fixture)).toBeUndefined();
+  });
+
+  it('survives a failing title request and keeps the control usable', async () => {
+    const dictionary = SelectTestKit.answering(SelectTestKit.cities, () =>
+      throwError(() => new Error('down')),
+    );
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.componentInstance.control.setValue(99);
+    fixture.componentInstance.dictionary.set(dictionary as never);
+    await SelectTestKit.settle(fixture);
+
+    expect(SelectTestKit.selectionText(fixture)).toBeUndefined();
     expect(SelectTestKit.offered(fixture)).toEqual(['Tehran', 'Shiraz']);
   });
 

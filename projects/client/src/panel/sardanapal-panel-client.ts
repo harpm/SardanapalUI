@@ -10,18 +10,21 @@ import { GridSearchModelFactory, type EntityKey, type GridResult, type GridSearc
 import type { IResponse } from '../response/response';
 
 /**
- * CRUD templates plus the two panel methods. Both panel calls are `POST`.
+ * CRUD templates plus the three panel methods. `getDictionary` and `getExcel`
+ * are `POST`, `resolveTitle` is `GET`.
  * Same `{resource}` and `{id}` placeholders as `CrudEndpointMap`.
  */
 export interface PanelEndpointMap extends CrudEndpointMap {
   getDictionary: string;
   getExcel: string;
+  resolveTitle: string;
 }
 
 export const defaultPanelEndpoints: PanelEndpointMap = {
   ...defaultCrudEndpoints,
   getDictionary: '{resource}/dictionary',
   getExcel: '{resource}/excel', // not get-excel; override with endpoints.getExcel
+  resolveTitle: '{resource}/resolve-title/{id}',
 };
 
 export type SardanapalPanelClientOptions = SardanapalCrudClientOptions<PanelEndpointMap>;
@@ -41,7 +44,7 @@ export interface GetExcelOptions {
 
 /**
  * Calls the host that exposes a Core `PanelServiceBase`: everything in
- * `SardanapalCrudClient`, plus `$getDictionary` and `$getExcel`.
+ * `SardanapalCrudClient`, plus `$getDictionary`, `$resolveTitle` and `$getExcel`.
  */
 export class SardanapalPanelClient<
   TKey extends EntityKey = number,
@@ -65,6 +68,21 @@ export class SardanapalPanelClient<
       ClientOperation.GetDictionary,
       this.buildPath(this.endpoints.getDictionary),
       { method: 'POST', data: GridSearchModelFactory.create(model) },
+    );
+  }
+
+  /**
+   * The title of one entity, the value of the property the host marks with
+   * `[EntityOptions(Title = ...)]`. Meant for keys the dictionary never loaded,
+   * such as the saved value of an edit form. The body is returned as received,
+   * so check `isSuccess` yourself; a `NotExists` id comes back as a failure
+   * envelope, not an error.
+   */
+  $resolveTitle(id: TKey): Observable<IResponse<string>> {
+    return this.$send<string>(
+      ClientOperation.ResolveTitle,
+      this.buildPath(this.endpoints.resolveTitle, id),
+      { method: 'GET' },
     );
   }
 

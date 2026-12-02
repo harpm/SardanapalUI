@@ -65,6 +65,40 @@ describe('panel client', () => {
     expect(result.userMessage).toBe('no');
   });
 
+  it('$resolveTitle gets the title of the id from the default route', async () => {
+    const { client, calls } = createClient(() => ({ data: { statusCode: StatusCode.Succeeded, data: 'Order 12' } }));
+    const panel = new SardanapalPanelClient({ client, resource: 'orders' });
+
+    const result = await firstValueFrom(panel.$resolveTitle(12));
+
+    expect(calls[0]).toMatchObject({ method: 'get', url: 'orders/resolve-title/12' });
+    expect(result.data).toBe('Order 12');
+  });
+
+  it('$resolveTitle returns a failure envelope as received, without reporting it', async () => {
+    const { client } = createClient(() => ({ data: { statusCode: StatusCode.NotExists, userMessage: 'gone' } }));
+    const panel = new SardanapalPanelClient({ client, resource: 'orders' });
+    const errors: SardanapalHttpError[] = [];
+    client.httpError$.subscribe((error) => errors.push(error));
+
+    const result = await firstValueFrom(panel.$resolveTitle(12));
+
+    expect(result.statusCode).toBe(StatusCode.NotExists);
+    expect(result.userMessage).toBe('gone');
+    expect(errors).toEqual([]);
+  });
+
+  it('reports a failed $resolveTitle request with the operation', async () => {
+    const { client } = createClient(() => ({ data: { message: 'boom' }, status: 500 }));
+    const panel = new SardanapalPanelClient({ client, resource: 'orders' });
+    const errors: SardanapalHttpError[] = [];
+    client.httpError$.subscribe((error) => errors.push(error));
+
+    await expect(firstValueFrom(panel.$resolveTitle(12))).rejects.toBeInstanceOf(SardanapalHttpError);
+
+    expect(errors[0]).toMatchObject({ resource: 'orders', operation: 'resolveTitle', status: 500 });
+  });
+
   it('$getExcel forces pageSize 0, keeps the search, and returns the bytes', async () => {
     const bytes = new Uint8Array([80, 75, 3, 4]).buffer;
     const { client, calls } = createClient(() => ({ data: bytes }));
@@ -186,14 +220,25 @@ describe('panel client', () => {
     const panel = new SardanapalPanelClient({
       client,
       resource: 'orders',
-      endpoints: { getExcel: '{resource}/export', getDictionary: undefined, get: 'orders/show/{id}' },
+      endpoints: {
+        getExcel: '{resource}/export',
+        getDictionary: undefined,
+        resolveTitle: 'orders/title/{id}',
+        get: 'orders/show/{id}',
+      },
     });
 
     await firstValueFrom(panel.$getExcel());
     await firstValueFrom(panel.$get(9)).catch(() => undefined);
     await firstValueFrom(panel.$getDictionary()).catch(() => undefined);
+    await firstValueFrom(panel.$resolveTitle(12)).catch(() => undefined);
 
-    expect(calls.map((call) => call.url)).toEqual(['orders/export', 'orders/show/9', 'orders/dictionary']);
+    expect(calls.map((call) => call.url)).toEqual([
+      'orders/export',
+      'orders/show/9',
+      'orders/dictionary',
+      'orders/title/12',
+    ]);
   });
 });
 

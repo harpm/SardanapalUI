@@ -1,5 +1,5 @@
 export { ClientOperation, SardanapalErrorChannel, SardanapalHttpError } from './errors/sardanapal-http-error';
-export type { SardanapalErrorContext } from './errors/sardanapal-http-error';
+export type { SardanapalErrorContext, SardanapalOperation } from './errors/sardanapal-http-error';
 export { SardanapalHttpClient } from './http/sardanapal-http-client';
 export type {
   QueryParams,

@@ -1,4 +1,4 @@
-import { ClientOperation, StatusCode, type EntityKey, type IResponse } from '@harpm/sardanapal-client';
+import { StatusCode, type EntityKey, type IResponse } from '@harpm/sardanapal-client';
 import { tap, type Observable } from 'rxjs';
 import {
   SardanapalAccountClient,
@@ -7,6 +7,7 @@ import {
   type SardanapalAccountClientOptions,
 } from '../account/sardanapal-account-client';
 import type { LoginData } from '../auth/sardanapal-auth-service';
+import { IdentityOperation } from '../models/identity-operation';
 import type {
   OtpRequestModel,
   OtpResponseModel,
@@ -62,7 +63,7 @@ export class SardanapalOtpAccountClient<
    * the code, when the host returns it (Identity's `RequestLoginOtp` does not set it).
    */
   $requestLoginOtp(model: OtpRequestModel): Observable<IResponse<TUserKey>> {
-    return this.$post<TUserKey>(this.endpoints.requestLoginOtp, model, ClientOperation.RequestLoginOtp);
+    return this.$post<TUserKey>(this.endpoints.requestLoginOtp, model, IdentityOperation.RequestLoginOtp);
   }
 
   /**
@@ -70,7 +71,7 @@ export class SardanapalOtpAccountClient<
    * token, so the session stream and the `AUTH` header pick it up.
    */
   $loginWithOtp(model: OtpResponseModel<TUserKey>): Observable<IResponse<LoginData>> {
-    return this.$post<LoginData>(this.endpoints.loginWithOtp, model, ClientOperation.LoginWithOtp).pipe(
+    return this.$post<LoginData>(this.endpoints.loginWithOtp, model, IdentityOperation.LoginWithOtp).pipe(
       tap((result) => {
         const token = result.data?.token;
         if (result.statusCode === StatusCode.Succeeded && token) {
@@ -85,24 +86,24 @@ export class SardanapalOtpAccountClient<
    * user key, when the host returns it (Identity's `RequestRegisterOtp` does not set it).
    */
   $requestRegisterOtp(model: OtpRequestModel): Observable<IResponse<TUserKey>> {
-    return this.$post<TUserKey>(this.endpoints.requestRegisterOtp, model, ClientOperation.RequestRegisterOtp);
+    return this.$post<TUserKey>(this.endpoints.requestRegisterOtp, model, IdentityOperation.RequestRegisterOtp);
   }
 
   $registerWithOtp(model: OtpResponseModel<TUserKey>): Observable<IResponse<boolean>> {
-    return this.$post<boolean>(this.endpoints.registerWithOtp, model, ClientOperation.RegisterWithOtp);
+    return this.$post<boolean>(this.endpoints.registerWithOtp, model, IdentityOperation.RegisterWithOtp);
   }
 
   /** Asks the host to send a reset code. `data` is the user key to send back with the code. */
   $requestResetPassword(model: ResetPasswordRequestModel): Observable<IResponse<TUserKey>> {
-    return this.$post<TUserKey>(this.endpoints.requestResetPassword, model, ClientOperation.RequestResetPassword);
+    return this.$post<TUserKey>(this.endpoints.requestResetPassword, model, IdentityOperation.RequestResetPassword);
   }
 
   $resetPassword(model: ResetPasswordModel<TUserKey>): Observable<IResponse<boolean>> {
-    return this.$post<boolean>(this.endpoints.resetPassword, model, ClientOperation.ResetPassword);
+    return this.$post<boolean>(this.endpoints.resetPassword, model, IdentityOperation.ResetPassword);
   }
 
   /** Every OTP call is anonymous: no `AUTH` header and no refresh first. */
-  private $post<T>(template: string, data: unknown, operation: ClientOperation): Observable<IResponse<T>> {
+  private $post<T>(template: string, data: unknown, operation: IdentityOperation): Observable<IResponse<T>> {
     return this.client.$post<IResponse<T>>(this.buildPath(template), {
       body: data,
       ...this.context(operation),

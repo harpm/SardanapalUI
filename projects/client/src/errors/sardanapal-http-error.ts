@@ -1,6 +1,6 @@
 import { Subject, type Observable } from 'rxjs';
 
-/** Names of the CRUD, panel, account and OTP client methods, without the `$` prefix. */
+/** Names of the CRUD and panel client methods, without the `$` prefix. */
 export enum ClientOperation {
   Get = 'get',
   GetAll = 'getAll',
@@ -11,21 +11,25 @@ export enum ClientOperation {
   GetDictionary = 'getDictionary',
   GetExcel = 'getExcel',
   ResolveTitle = 'resolveTitle',
-  Register = 'register',
-  ChangePassword = 'changePassword',
-  ChangeUserPassword = 'changeUserPassword',
-  RequestLoginOtp = 'requestLoginOtp',
-  LoginWithOtp = 'loginWithOtp',
-  RequestRegisterOtp = 'requestRegisterOtp',
-  RegisterWithOtp = 'registerWithOtp',
-  RequestResetPassword = 'requestResetPassword',
-  ResetPassword = 'resetPassword',
 }
 
-/** Where a request came from. The CRUD and panel clients set it on every request. */
+/**
+ * The `operation` of an error context: a `ClientOperation` of this package, or
+ * the member of an operation enum of a companion package, such as
+ * identity-client's `IdentityOperation`. The `string` intersection keeps the
+ * union open, so those packages can define their own operations without this
+ * package depending on them.
+ */
+export type SardanapalOperation = ClientOperation | (string & {});
+
+/**
+ * Where a request came from. A client that names its calls sets it on every
+ * request: the CRUD and panel clients here, the account and OTP clients in
+ * identity-client.
+ */
 export interface SardanapalErrorContext {
   resource: string;
-  operation: ClientOperation;
+  operation: SardanapalOperation;
 }
 
 declare module 'axios' {
@@ -37,15 +41,15 @@ declare module 'axios' {
 
 /**
  * The one error type for a failed request: a transport failure (`status` 0) or a
- * non-2xx response. `resource` and `operation` are set when the request came from
- * a CRUD or panel client.
+ * non-2xx response. `resource` and `operation` are set when the request came
+ * from a client that names its calls, so a subscriber can tell them apart.
  */
 export class SardanapalHttpError extends Error {
   readonly status: number;
   readonly body: unknown;
   readonly mustChangePassword: boolean;
   resource?: string;
-  operation?: ClientOperation;
+  operation?: SardanapalOperation;
 
   constructor(message: string, status: number, body: unknown, mustChangePassword = false) {
     super(message);

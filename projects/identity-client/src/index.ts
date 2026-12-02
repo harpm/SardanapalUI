@@ -12,6 +12,7 @@ export { SardanapalAccountClient, defaultAccountEndpoints } from './account/sard
 export type { AccountEndpointMap, SardanapalAccountClientOptions } from './account/sardanapal-account-client';
 export { SardanapalOtpAccountClient, defaultOtpAccountEndpoints } from './otp/sardanapal-otp-account-client';
 export type { OtpAccountEndpointMap, SardanapalOtpAccountClientOptions } from './otp/sardanapal-otp-account-client';
+export { IdentityOperation } from './models/identity-operation';
 export type {
   ChangePasswordModel,
   ChangeUserPasswordModel,

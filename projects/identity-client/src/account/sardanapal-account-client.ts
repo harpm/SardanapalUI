@@ -7,6 +7,7 @@ import {
 } from '@harpm/sardanapal-client';
 import type { Observable } from 'rxjs';
 import { SardanapalAuthService } from '../auth/sardanapal-auth-service';
+import { IdentityOperation } from '../models/identity-operation';
 import type {
   ChangePasswordModel,
   ChangeUserPasswordModel,
@@ -90,7 +91,7 @@ export class SardanapalAccountClient<
   $register(model: TRegister): Observable<IResponse<TUserKey>> {
     return this.client.$post<IResponse<TUserKey>>(this.buildPath(this.endpoints.register), {
       body: model,
-      ...this.context(ClientOperation.Register),
+      ...this.context(IdentityOperation.Register),
     });
   }
 
@@ -124,7 +125,7 @@ export class SardanapalAccountClient<
   $changePassword(model: ChangePasswordModel): Observable<IResponse<boolean>> {
     return this.client.$post<IResponse<boolean>>(this.buildPath(this.endpoints.changePassword), {
       body: model,
-      ...this.context(ClientOperation.ChangePassword),
+      ...this.context(IdentityOperation.ChangePassword),
       ...this.anonymous(),
     });
   }
@@ -133,12 +134,16 @@ export class SardanapalAccountClient<
   $changeUserPassword(model: ChangeUserPasswordModel<TUserKey>): Observable<IResponse<boolean>> {
     return this.client.$post<IResponse<boolean>>(this.buildPath(this.endpoints.changeUserPassword), {
       body: model,
-      ...this.context(ClientOperation.ChangeUserPassword),
+      ...this.context(IdentityOperation.ChangeUserPassword),
     });
   }
 
-  /** Error context for an account call, so a failure on `httpError$` names the operation. */
-  protected context(operation: ClientOperation): SardanapalRequestOptions {
+  /**
+   * Error context for an account call, so a failure on `httpError$` names the
+   * operation. The verbs shared with the CRUD client come from
+   * `ClientOperation`; the account-only ones from `IdentityOperation`.
+   */
+  protected context(operation: ClientOperation | IdentityOperation): SardanapalRequestOptions {
     return { errorContext: { resource: SardanapalAccountClient.resource, operation } };
   }
 

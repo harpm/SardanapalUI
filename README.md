@@ -8,7 +8,7 @@ The non-visual clients work from any UI framework. The `s-*` controls are Angula
 
 | Package | What it is |
 | --- | --- |
-| `@harpm/sardanapal-client` | HTTP transport, `IResponse<T>` envelope, storage, direction, CRUD, and panel (`$getDictionary`, `$getExcel`). |
+| `@harpm/sardanapal-client` | HTTP transport, `IResponse<T>` envelope, storage, direction, CRUD, and panel (`$getDictionary`, `$resolveTitle`, `$getExcel`). |
 | `@harpm/sardanapal-identity-client` | Login, token cache, refresh, JWT claims, account, and OTP. Depends on `@harpm/sardanapal-client`. |
 | `@harpm/sardanapal-ng` | Angular providers and the `s-*` controls. Depends on both clients. |
 
@@ -122,7 +122,7 @@ Selectors are `s-<name>`. Editing controls implement `ControlValueAccessor` (`ng
 | `s-text-box` | Single-line text |
 | `s-text-area` | Multi-line text |
 | `s-numeric` | Number |
-| `s-select` | Static options, or a panel `$getDictionary` (typed text goes in `dynamicField`) |
+| `s-select` | Static options, or a panel `$getDictionary` (typed text goes in `dynamicField`); unknown keys get their label from `$resolveTitle` |
 | `s-date` | Date, optional time |
 | `s-checkbox` | Boolean |
 | `s-switch` | Boolean |

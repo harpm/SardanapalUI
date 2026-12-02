@@ -10,6 +10,7 @@ export enum ClientOperation {
   Delete = 'delete',
   GetDictionary = 'getDictionary',
   GetExcel = 'getExcel',
+  ResolveTitle = 'resolveTitle',
   Register = 'register',
   ChangePassword = 'changePassword',
   ChangeUserPassword = 'changeUserPassword',

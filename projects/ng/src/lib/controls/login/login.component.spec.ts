@@ -175,6 +175,36 @@ describe('s-login', () => {
     expect(fixture.componentInstance.sessions).toEqual([LoginTestKit.session(false)]);
   });
 
+  it('signs in when the form is submitted, as Enter does, and hints the browser password manager', async () => {
+    const fixture = await LoginTestKit.render();
+    fixture.componentInstance.emailOtp.set(false);
+    fixture.componentInstance.phoneOtp.set(false);
+    await LoginTestKit.settle(fixture);
+
+    await LoginTestKit.type(fixture, 'Username', 'ada');
+    await LoginTestKit.type(fixture, 'Password', 'secret');
+    const form = (fixture.nativeElement as HTMLElement).querySelector(
+      'form.s-login-form',
+    ) as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    await LoginTestKit.settle(fixture);
+
+    expect(LoginTestKit.auth.$login).toHaveBeenCalledWith('ada', 'secret');
+    expect(fixture.componentInstance.sessions).toEqual([LoginTestKit.session(false)]);
+  });
+
+  it('tells the browser the username and password fields, so it offers to save them', async () => {
+    const fixture = await LoginTestKit.render();
+    fixture.componentInstance.emailOtp.set(false);
+    fixture.componentInstance.phoneOtp.set(false);
+    await LoginTestKit.settle(fixture);
+
+    expect(LoginTestKit.input(fixture, 'Username').getAttribute('autocomplete')).toBe('username');
+    expect(LoginTestKit.input(fixture, 'Password').getAttribute('autocomplete')).toBe(
+      'current-password',
+    );
+  });
+
   it('shows a failure envelope on the card and does not emit', async () => {
     LoginTestKit.auth.$login.mockReturnValue(of(ControlTestKit.failed('Wrong password.')));
     const fixture = await LoginTestKit.render();
@@ -243,10 +273,11 @@ describe('s-login', () => {
     fixture.componentInstance.emailOtp.set(false);
     await LoginTestKit.settle(fixture);
 
-    await LoginTestKit.type(fixture, 'Phone number', '9120000000');
+    await LoginTestKit.type(fixture, 'Phone number', '912-000 0000');
     LoginTestKit.button(fixture, 'Send code').click();
     await LoginTestKit.settle(fixture);
 
+    expect(LoginTestKit.input(fixture, 'Phone number').value).toBe('9120000000');
     expect(LoginTestKit.otp.$requestLoginOtp).toHaveBeenCalledWith({
       phoneNumber: 9120000000,
       role: 1,

@@ -14,6 +14,7 @@ import { LoginPageComponent } from './pages/login.page';
 import { NotFoundPageComponent } from './pages/not-found.page';
 import { NumericPageComponent } from './pages/numeric.page';
 import { PasswordPageComponent } from './pages/password.page';
+import { PhoneNumberPageComponent } from './pages/phone-number.page';
 import { SecurePageComponent } from './pages/secure.page';
 import { SelectPageComponent } from './pages/select.page';
 import { SwitchPageComponent } from './pages/switch.page';
@@ -33,6 +34,7 @@ export const appRoutes: Routes = [
   { path: 'checkbox', component: CheckboxPageComponent },
   { path: 'switch', component: SwitchPageComponent },
   { path: 'password', component: PasswordPageComponent },
+  { path: 'phone-number', component: PhoneNumberPageComponent },
   { path: 'grid', component: GridPageComponent },
   { path: 'login', component: LoginPageComponent },
   { path: 'change-password', component: ChangePasswordPageComponent },

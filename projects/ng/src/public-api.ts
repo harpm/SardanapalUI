@@ -26,6 +26,7 @@ export { SardanapalDateComponent } from './lib/controls/date/date.component';
 export { SardanapalCheckboxComponent } from './lib/controls/checkbox/checkbox.component';
 export { SardanapalSwitchComponent } from './lib/controls/switch/switch.component';
 export { SardanapalPasswordComponent } from './lib/controls/password/password.component';
+export { SardanapalPhoneNumberComponent } from './lib/controls/phone-number/phone-number.component';
 export { SardanapalChangePasswordComponent } from './lib/controls/change-password/change-password.component';
 export { SardanapalGridComponent } from './lib/controls/grid/grid.component';
 export { SardanapalLoginComponent } from './lib/controls/login/login.component';

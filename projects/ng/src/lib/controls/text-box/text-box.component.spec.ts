@@ -13,6 +13,12 @@ class ReactiveHostComponent {
 }
 
 @Component({
+  imports: [SardanapalTextBoxComponent],
+  template: `<s-text-box autocomplete="username" />`,
+})
+class AutocompleteHostComponent {}
+
+@Component({
   imports: [SardanapalTextBoxComponent, FormsModule],
   template: `<s-text-box [(ngModel)]="text" />`,
 })
@@ -81,6 +87,14 @@ describe('s-text-box', () => {
     await fixture.whenStable();
 
     expect(TextBoxTestKit.input(fixture).disabled).toBe(true);
+  });
+
+  it('hints the browser with autocomplete and omits it by default', async () => {
+    const fixture = await ControlTestKit.render(ReactiveHostComponent);
+    expect(TextBoxTestKit.input(fixture).getAttribute('autocomplete')).toBeNull();
+
+    const hinted = await ControlTestKit.render(AutocompleteHostComponent);
+    expect(TextBoxTestKit.input(hinted).getAttribute('autocomplete')).toBe('username');
   });
 
   it('works with ngModel', async () => {

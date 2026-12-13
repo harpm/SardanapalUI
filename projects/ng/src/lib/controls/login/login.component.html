@@ -50,138 +50,147 @@
   </div>
 </div>
 
+<!-- Each method is a real form: the browser sees a login form (it offers to save the
+     username and password), and Enter submits the step the user is on. -->
 <ng-template #passwordTpl>
-  <s-text-box
-    class="s-login-field"
-    [(ngModel)]="model.username"
-    [ngModelOptions]="{ standalone: true }"
-    [placeholder]="label('username')"
-  />
-  <s-password
-    class="s-login-field"
-    [(ngModel)]="model.password"
-    [ngModelOptions]="{ standalone: true }"
-    [placeholder]="label('password')"
-  />
-  <s-checkbox
-    class="s-login-field"
-    [(ngModel)]="model.rememberMe"
-    [ngModelOptions]="{ standalone: true }"
-    [label]="label('rememberMe')"
-  />
-  <div class="s-login-actions">
-    <button
-      nz-button
-      nzType="primary"
-      nzBlock
-      type="button"
-      [nzLoading]="loading()"
-      [disabled]="loading()"
-      (click)="submitPassword()"
-    >
-      {{ label('signIn') }}
-    </button>
-  </div>
+  <form class="s-login-form" (ngSubmit)="submitPassword()">
+    <s-text-box
+      class="s-login-field"
+      [(ngModel)]="model.username"
+      [ngModelOptions]="{ standalone: true }"
+      [placeholder]="label('username')"
+      autocomplete="username"
+    />
+    <s-password
+      class="s-login-field"
+      [(ngModel)]="model.password"
+      [ngModelOptions]="{ standalone: true }"
+      [placeholder]="label('password')"
+      autocomplete="current-password"
+    />
+    <s-checkbox
+      class="s-login-field"
+      [(ngModel)]="model.rememberMe"
+      [ngModelOptions]="{ standalone: true }"
+      [label]="label('rememberMe')"
+    />
+    <div class="s-login-actions">
+      <button
+        nz-button
+        nzType="primary"
+        nzBlock
+        type="submit"
+        [nzLoading]="loading()"
+        [disabled]="loading()"
+      >
+        {{ label('signIn') }}
+      </button>
+    </div>
+  </form>
 </ng-template>
 
 <ng-template #emailTpl>
-  <s-text-box
-    class="s-login-field"
-    [(ngModel)]="model.email"
-    [ngModelOptions]="{ standalone: true }"
-    [placeholder]="label('email')"
-    [readonly]="otpStep() === OtpStep.Code"
-  />
-  <s-checkbox
-    class="s-login-field"
-    [(ngModel)]="model.rememberMe"
-    [ngModelOptions]="{ standalone: true }"
-    [label]="label('rememberMe')"
-  />
-  @if (otpStep() === OtpStep.Request) {
-    <div class="s-login-actions">
-      <button
-        nz-button
-        nzType="primary"
-        nzBlock
-        type="button"
-        [nzLoading]="loading()"
-        [disabled]="loading()"
-        (click)="requestEmailCode()"
-      >
-        {{ label('sendCode') }}
-      </button>
-    </div>
-  } @else {
+  <form class="s-login-form" (ngSubmit)="submitEmail()">
     <s-text-box
       class="s-login-field"
-      [(ngModel)]="model.code"
+      [(ngModel)]="model.email"
       [ngModelOptions]="{ standalone: true }"
-      [placeholder]="label('code')"
+      [placeholder]="label('email')"
+      autocomplete="email"
+      [readonly]="otpStep() === OtpStep.Code"
     />
-    <div class="s-login-actions">
-      <button
-        nz-button
-        nzType="primary"
-        nzBlock
-        type="button"
-        [nzLoading]="loading()"
-        [disabled]="loading()"
-        (click)="submitEmailOtp()"
-      >
-        {{ label('signIn') }}
-      </button>
-    </div>
-  }
+    <s-checkbox
+      class="s-login-field"
+      [(ngModel)]="model.rememberMe"
+      [ngModelOptions]="{ standalone: true }"
+      [label]="label('rememberMe')"
+    />
+    @if (otpStep() === OtpStep.Request) {
+      <div class="s-login-actions">
+        <button
+          nz-button
+          nzType="primary"
+          nzBlock
+          type="submit"
+          [nzLoading]="loading()"
+          [disabled]="loading()"
+        >
+          {{ label('sendCode') }}
+        </button>
+      </div>
+    } @else {
+      <s-text-box
+        class="s-login-field"
+        [(ngModel)]="model.code"
+        [ngModelOptions]="{ standalone: true }"
+        [placeholder]="label('code')"
+        autocomplete="one-time-code"
+      />
+      <div class="s-login-actions">
+        <button
+          nz-button
+          nzType="primary"
+          nzBlock
+          type="submit"
+          [nzLoading]="loading()"
+          [disabled]="loading()"
+        >
+          {{ label('signIn') }}
+        </button>
+      </div>
+    }
+  </form>
 </ng-template>
 
 <ng-template #phoneTpl>
-  <s-text-box
-    class="s-login-field"
-    [(ngModel)]="model.phone"
-    [ngModelOptions]="{ standalone: true }"
-    [placeholder]="label('phone')"
-    [readonly]="otpStep() === OtpStep.Code"
-  />
-  <s-checkbox
-    class="s-login-field"
-    [(ngModel)]="model.rememberMe"
-    [ngModelOptions]="{ standalone: true }"
-    [label]="label('rememberMe')"
-  />
-  @if (otpStep() === OtpStep.Request) {
-    <div class="s-login-actions">
-      <button
-        nz-button
-        nzType="primary"
-        nzBlock
-        type="button"
-        [nzLoading]="loading()"
-        [disabled]="loading()"
-        (click)="requestPhoneCode()"
-      >
-        {{ label('sendCode') }}
-      </button>
-    </div>
-  } @else {
-    <s-text-box
+  <form class="s-login-form" (ngSubmit)="submitPhone()">
+    <s-phone-number
       class="s-login-field"
-      [(ngModel)]="model.code"
+      [(ngModel)]="model.phone"
       [ngModelOptions]="{ standalone: true }"
-      [placeholder]="label('code')"
+      [placeholder]="label('phone')"
+      autocomplete="tel"
+      [readonly]="otpStep() === OtpStep.Code"
     />
-    <div class="s-login-actions">
-      <button
-        nz-button
-        nzType="primary"
-        nzBlock
-        type="button"
-        [nzLoading]="loading()"
-        [disabled]="loading()"
-        (click)="submitPhoneOtp()"
-      >
-        {{ label('signIn') }}
-      </button>
-    </div>
-  }
+    <s-checkbox
+      class="s-login-field"
+      [(ngModel)]="model.rememberMe"
+      [ngModelOptions]="{ standalone: true }"
+      [label]="label('rememberMe')"
+    />
+    @if (otpStep() === OtpStep.Request) {
+      <div class="s-login-actions">
+        <button
+          nz-button
+          nzType="primary"
+          nzBlock
+          type="submit"
+          [nzLoading]="loading()"
+          [disabled]="loading()"
+        >
+          {{ label('sendCode') }}
+        </button>
+      </div>
+    } @else {
+      <s-text-box
+        class="s-login-field"
+        [(ngModel)]="model.code"
+        [ngModelOptions]="{ standalone: true }"
+        [placeholder]="label('code')"
+        autocomplete="one-time-code"
+      />
+      <div class="s-login-actions">
+        <button
+          nz-button
+          nzType="primary"
+          nzBlock
+          type="submit"
+          [nzLoading]="loading()"
+          [disabled]="loading()"
+        >
+          {{ label('signIn') }}
+        </button>
+      </div>
+    }
+  </form>
 </ng-template>

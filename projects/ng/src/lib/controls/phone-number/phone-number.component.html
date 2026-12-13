@@ -1,0 +1,16 @@
+<input
+  #box
+  nz-input
+  type="text"
+  inputmode="numeric"
+  [placeholder]="placeholder"
+  [attr.autocomplete]="autocomplete ?? 'tel'"
+  [value]="value() ?? ''"
+  [disabled]="disabled()"
+  [readonly]="readonly"
+  [nzSize]="size"
+  [nzStatus]="status"
+  [attr.maxlength]="maxLength"
+  (input)="onInput(box)"
+  (blur)="markTouched()"
+/>

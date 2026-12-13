@@ -127,6 +127,7 @@ Selectors are `s-<name>`. Editing controls implement `ControlValueAccessor` (`ng
 | `s-checkbox` | Boolean |
 | `s-switch` | Boolean |
 | `s-password` | Secret text |
+| `s-phone-number` | Phone digits (non-digits dropped, numeric keypad) |
 | `s-grid` | Page and sort through `$getAll` |
 | `s-login` | Password and OTP login page |
 | `s-change-password` | Change password, then sign in again |

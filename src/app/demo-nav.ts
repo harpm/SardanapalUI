@@ -29,6 +29,7 @@ export class DemoNav {
       new DemoNavItem('Checkbox', '/checkbox'),
       new DemoNavItem('Switch', '/switch'),
       new DemoNavItem('Password', '/password'),
+      new DemoNavItem('Phone number', '/phone-number'),
       new DemoNavItem('Grid', '/grid'),
       new DemoNavItem('Login', '/login'),
       new DemoNavItem('Change password', '/change-password'),

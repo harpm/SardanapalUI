@@ -32,11 +32,14 @@ import {
 } from '../../types/types';
 import { SardanapalCheckboxComponent } from '../checkbox/checkbox.component';
 import { SardanapalPasswordComponent } from '../password/password.component';
+import { SardanapalPhoneNumberComponent } from '../phone-number/phone-number.component';
 import { SardanapalTextBoxComponent } from '../text-box/text-box.component';
 
 /**
  * Full-page login card: password, email OTP and phone OTP. It stores the token
  * and applies remember-me, then emits the session. Change password is `s-change-password`.
+ * Each method is a real form, so the browser recognizes the login page (it offers to
+ * save the username and password) and Enter submits the step the user is on.
  */
 @Component({
   selector: 's-login',
@@ -47,6 +50,7 @@ import { SardanapalTextBoxComponent } from '../text-box/text-box.component';
     NzTabsModule,
     SardanapalTextBoxComponent,
     SardanapalPasswordComponent,
+    SardanapalPhoneNumberComponent,
     SardanapalCheckboxComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -184,12 +188,22 @@ export class SardanapalLoginComponent implements OnChanges {
     );
   }
 
-  protected submitEmailOtp(): void {
-    this.submitOtp();
+  /** The email form submits the step the user is on: send a code, or sign in with it. */
+  protected submitEmail(): void {
+    if (this.otpStep() === SardanapalLoginOtpStep.Request) {
+      this.requestEmailCode();
+    } else {
+      this.submitOtp();
+    }
   }
 
-  protected submitPhoneOtp(): void {
-    this.submitOtp();
+  /** The phone form submits the step the user is on: send a code, or sign in with it. */
+  protected submitPhone(): void {
+    if (this.otpStep() === SardanapalLoginOtpStep.Request) {
+      this.requestPhoneCode();
+    } else {
+      this.submitOtp();
+    }
   }
 
   private submitOtp(): void {

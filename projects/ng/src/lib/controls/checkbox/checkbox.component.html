@@ -2,6 +2,7 @@
   nz-checkbox
   [ngModel]="value() === true"
   (ngModelChange)="onToggle($event)"
+  [ngModelOptions]="{ standalone: true }"
   [nzDisabled]="disabled()"
   [nzIndeterminate]="indeterminate"
 >

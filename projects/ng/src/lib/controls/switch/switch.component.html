@@ -1,6 +1,7 @@
 <nz-switch
   [ngModel]="value() === true"
   (ngModelChange)="onToggle($event)"
+  [ngModelOptions]="{ standalone: true }"
   [nzDisabled]="disabled()"
   [nzSize]="size"
   [nzCheckedChildren]="checkedText"

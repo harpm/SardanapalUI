@@ -1,6 +1,7 @@
 <nz-date-picker
   [ngModel]="value()"
   (ngModelChange)="updateValue($event)"
+  [ngModelOptions]="{ standalone: true }"
   [nzDisabled]="disabled()"
   [nzPlaceHolder]="placeholder"
   [nzFormat]="format"

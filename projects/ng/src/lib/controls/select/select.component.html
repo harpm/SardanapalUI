@@ -1,6 +1,7 @@
 <nz-select
   [ngModel]="value()"
   (ngModelChange)="onModelChange($event)"
+  [ngModelOptions]="{ standalone: true }"
   [disabled]="disabled()"
   [nzMode]="multiple ? 'multiple' : 'default'"
   [nzPlaceHolder]="placeholder"

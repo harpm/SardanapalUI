@@ -22,6 +22,7 @@ body {
 .demo-form s-select,
 .demo-form s-date,
 .demo-form s-password,
+.demo-form s-phone-number,
 .demo-form s-change-password {
   display: block;
   max-width: 360px;

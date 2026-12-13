@@ -1,6 +1,7 @@
 <nz-input-number
   [ngModel]="value()"
   (ngModelChange)="updateValue($event)"
+  [ngModelOptions]="{ standalone: true }"
   [disabled]="disabled()"
   [nzReadOnly]="readonly"
   [nzMin]="min ?? unbounded.min"

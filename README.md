@@ -55,6 +55,24 @@ The auth header is `AUTH` with the raw JWT. A failed request is reported once on
 
 `$getExcel` posts to `{resource}/excel` (not `get-excel`) and returns file bytes. Override the path with `endpoints.getExcel` if the host uses another route.
 
+### Advance filter
+
+Core filters a grid through `GridSearchModelVM.Filter`. `@harpm/sardanapal-client` carries the logic for any framework: the wire model (`FilterGroup`, `FilterClause`, `FilterOperator`, `FilterLogic`, `FilterGroupFactory`), the operator matrix (`FilterFieldType` + `SardanapalFilterOperators.forType`), and `SardanapalFilterNormalizer.clean`, which drops incomplete clauses so a half-filled condition cannot throw `FilterExpressionException` on the host. The cleaned tree goes out as `filter` in the search model.
+
+`@harpm/sardanapal-ng` adds `s-advance-filter`: conditions on `[Filterable]` fields under And/Or groups that nest and negate. Pass the fields (the `field` name must match the entity property case-sensitively), bind `[(filter)]`, and hand the same binding to `s-grid`, which reloads from the first page only when the user presses Apply or Clear.
+
+```ts
+fields = [
+  { field: 'name', title: 'Name', type: FilterFieldType.Text },
+  { field: 'price', title: 'Price', type: FilterFieldType.Number, nullable: true },
+];
+```
+
+```html
+<s-advance-filter [fields]="fields" [(filter)]="filter" />
+<s-grid [client]="orders" [columns]="columns" [filter]="filter" />
+```
+
 ## Angular
 
 Register the bridge once. It shares one HTTP client, auth, and direction service, starts error toasts, and provides ng-zorro's native date adapter for `s-date`.
@@ -129,6 +147,7 @@ Selectors are `s-<name>`. Editing controls implement `ControlValueAccessor` (`ng
 | `s-password` | Secret text |
 | `s-phone-number` | Phone digits (non-digits dropped, numeric keypad) |
 | `s-grid` | Page and sort through `$getAll` |
+| `s-advance-filter` | Core advance filter builder; `[(filter)]` commits on Apply/Clear, `s-grid` takes the same `filter` |
 | `s-login` | Password and OTP login page |
 | `s-change-password` | Change password, then sign in again |
 | `s-unauthorized` | Display-only 403 page (`nz-result`) |

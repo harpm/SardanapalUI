@@ -1,7 +1,7 @@
 import { Component, signal, ViewChild } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import type { GridResult } from '@harpm/sardanapal-client';
+import type { FilterGroup, GridResult } from '@harpm/sardanapal-client';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableComponent, NzThAddOnComponent } from 'ng-zorro-antd/table';
 import { of, throwError } from 'rxjs';
@@ -28,6 +28,7 @@ interface Person {
       [columns]="columns"
       [searchFields]="fields()"
       [pageSize]="pageSize()"
+      [filter]="filter()"
       (loaded)="loaded.push($event)"
     />
   `,
@@ -36,6 +37,7 @@ class GridHostComponent {
   readonly client = signal<SardanapalGridSource<Person>>(GridTestKit.client(GridTestKit.people));
   readonly fields = signal<unknown>(null);
   readonly pageSize = signal(25);
+  readonly filter = signal<FilterGroup | null>(null);
   @ViewChild(SardanapalGridComponent) grid!: SardanapalGridComponent<Person>;
   readonly loaded: GridResult<Person>[] = [];
   readonly columns: SardanapalGridColumn<Person>[] = [
@@ -99,7 +101,7 @@ describe('s-grid', () => {
     const fixture = await GridTestKit.render(client);
 
     expect(GridTestKit.calls(client)).toEqual([
-      { fields: null, sortId: undefined, sortAscending: true, pageIndex: 0, pageSize: 25 },
+      { fields: null, sortId: undefined, sortAscending: true, pageIndex: 0, pageSize: 25, filter: null },
     ]);
     expect(fixture.componentInstance.loaded).toHaveLength(1);
   });
@@ -189,6 +191,24 @@ describe('s-grid', () => {
     await GridTestKit.settle(fixture);
 
     expect(GridTestKit.calls(client).at(-1)).toMatchObject({ fields: { name: 'al' }, pageIndex: 0 });
+  });
+
+  it('sends the advance filter and searches from the first page when it changes', async () => {
+    const client = GridTestKit.client(GridTestKit.people, 80);
+    const fixture = await GridTestKit.render(client);
+    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 3);
+
+    fixture.componentInstance.filter.set({
+      logic: 1,
+      negate: false,
+      clauses: [{ field: 'name', operator: 2, value: 'a' }],
+    });
+    await GridTestKit.settle(fixture);
+
+    expect(GridTestKit.calls(client).at(-1)).toMatchObject({
+      filter: { logic: 1, negate: false, clauses: [{ field: 'name', operator: 2, value: 'a' }] },
+      pageIndex: 0,
+    });
   });
 
   it('loads again from the new client', async () => {

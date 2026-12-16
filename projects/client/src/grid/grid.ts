@@ -1,3 +1,5 @@
+import type { FilterGroup } from '../filter/filter';
+
 /** Key types the Core service bases use on the wire (`int`, `long`, `Guid`, `string`). */
 export type EntityKey = string | number;
 
@@ -26,6 +28,13 @@ export interface GridSearchModel<
   lastIdentifier?: TKey;
   /** Typed filter. `s-select` sends this with `$getDictionary`. */
   dynamicField?: string;
+  /**
+   * Advance filter, mirroring `GridSearchModelVM.Filter`. Sent as
+   * `filter` and built by Core's `FilterExpressionBuilder`; clean it with
+   * `SardanapalFilterNormalizer` first so an incomplete clause cannot throw
+   * `FilterExpressionException` on the host.
+   */
+  filter?: FilterGroup | null;
 }
 
 /** Mirrors `GridVM<TKey, T>`: the rows plus the search model the server used. */

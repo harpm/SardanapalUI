@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   DEFAULT_PAGE_SIZE,
   StatusCode,
+  type FilterGroup,
   type GridResult,
   type IResponse,
 } from '@harpm/sardanapal-client';
@@ -30,9 +31,9 @@ import type { SardanapalGridSource } from '../sources';
  * replaced without renaming the component.
  *
  * It loads when it is created and goes back to the first page when `client`,
- * `searchFields` or `pageSize` changes, so pass a new `searchFields` object to
- * search again. `reload()` fetches the current page again. `pageIndex` is
- * zero-based on the wire; the pager shows it one-based.
+ * `searchFields`, `pageSize` or `filter` changes, so pass a new `searchFields`
+ * or `filter` object to search again. `reload()` fetches the current page
+ * again. `pageIndex` is zero-based on the wire; the pager shows it one-based.
  *
  * A failed request is reported on the shared error channel and leaves the grid
  * empty. A failure envelope in a 2xx body shows its `userMessage`.
@@ -59,6 +60,11 @@ export class SardanapalGridComponent<TItem extends object = Record<string, unkno
   /** Property to sort by at first. */
   @Input() sortId: string | undefined = undefined;
   @Input() sortAscending = true;
+  /**
+   * Advance filter sent as `filter`, usually the `[(filter)]` of an
+   * `s-advance-filter`. Pass a new object to filter again.
+   */
+  @Input() filter: FilterGroup | null = null;
 
   /** Emits the server result each time a page loads. */
   @Output() readonly loaded = new EventEmitter<GridResult<TItem>>();
@@ -95,7 +101,7 @@ export class SardanapalGridComponent<TItem extends object = Record<string, unkno
     if ('sortAscending' in changes) {
       this.currentSortAscending.set(this.sortAscending);
     }
-    if ('client' in changes || 'searchFields' in changes || 'pageSize' in changes) {
+    if ('client' in changes || 'searchFields' in changes || 'pageSize' in changes || 'filter' in changes) {
       this.pageIndex.set(0);
       this.load$.next();
     }
@@ -177,6 +183,7 @@ export class SardanapalGridComponent<TItem extends object = Record<string, unkno
         sortAscending: this.currentSortAscending(),
         pageIndex: this.pageIndex(),
         pageSize: this.currentPageSize(),
+        filter: this.filter,
       })
       .pipe(
         tap((result) => this.apply(result)),

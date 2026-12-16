@@ -21,6 +21,14 @@ class ModelHostComponent {
   amount: number | null = 7;
 }
 
+@Component({
+  imports: [SardanapalNumericComponent, ReactiveFormsModule],
+  template: `<s-numeric [formControl]="control" [enableStepper]="false" />`,
+})
+class NoStepperHostComponent {
+  readonly control = new FormControl<number | null>(5);
+}
+
 class NumericTestKit {
   static async render<T>(type: new () => T) {
     const fixture = TestBed.createComponent(type);
@@ -116,5 +124,17 @@ describe('s-numeric', () => {
     await NumericTestKit.type(fixture, '12');
 
     expect(fixture.componentInstance.amount).toBe(12);
+  });
+
+  it('shows the stepper by default and hides it with enableStepper false', async () => {
+    const withStepper = await NumericTestKit.render(ReactiveHostComponent);
+    const withoutStepper = await NumericTestKit.render(NoStepperHostComponent);
+
+    expect(
+      withStepper.nativeElement.querySelector('.ant-input-number-handler-wrap'),
+    ).not.toBeNull();
+    expect(
+      withoutStepper.nativeElement.querySelector('.ant-input-number-handler-wrap'),
+    ).toBeNull();
   });
 });

@@ -15,6 +15,7 @@ import { DemoPageComponent } from './demo-page.component';
     >
       <div class="demo-form">
         <s-numeric [formControl]="age" [min]="0" [max]="120" placeholder="Age" />
+        <s-numeric [formControl]="count" [enableStepper]="false" placeholder="Count (no stepper)" />
       </div>
       <p class="demo-value">Value: {{ ageText() }}</p>
     </app-demo-page>
@@ -22,6 +23,7 @@ import { DemoPageComponent } from './demo-page.component';
 })
 export class NumericPageComponent {
   protected readonly age = new FormControl<number | null>(null);
+  protected readonly count = new FormControl<number | null>(null);
 
   protected ageText(): string {
     return this.age.value === null || this.age.value === undefined ? '(empty)' : String(this.age.value);

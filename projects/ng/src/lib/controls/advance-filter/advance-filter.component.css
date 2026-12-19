@@ -1,0 +1,109 @@
+:host {
+  display: block;
+}
+
+.advance-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.advance-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.advance-filter-sub {
+  padding: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  margin-inline-start: 16px;
+}
+
+.advance-filter-group-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.advance-filter-not {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.advance-filter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.advance-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.advance-filter-field,
+.advance-filter-operator,
+.advance-filter-value {
+  width: 180px;
+  flex: 0 1 180px;
+  min-width: 120px;
+}
+
+.advance-filter-between {
+  color: rgba(128, 128, 128, 0.9);
+}
+
+.advance-filter-remove-clause {
+  margin-inline-start: auto;
+}
+
+.advance-filter-group-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.advance-filter-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Circle add buttons: standard button border, green plus for conditions, blue plus for groups. */
+.advance-filter .advance-filter-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.advance-filter .advance-filter-add-clause {
+  color: #52c41a;
+}
+
+.advance-filter .advance-filter-add-group {
+  color: #1677ff;
+}
+
+.advance-filter .advance-filter-add-clause:hover,
+.advance-filter .advance-filter-add-clause:focus {
+  color: #52c41a;
+}
+
+.advance-filter .advance-filter-add-group:hover,
+.advance-filter .advance-filter-add-group:focus {
+  color: #1677ff;
+}
+
+.advance-filter .advance-filter-add svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}

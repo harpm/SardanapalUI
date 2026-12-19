@@ -151,6 +151,14 @@ describe('s-select', () => {
     expect(SelectTestKit.labels(fixture)).toEqual(['One', 'Two']);
   });
 
+  it('shows a meaningful empty-list message instead of ng-zorro\'s Chinese default', async () => {
+    const fixture = await SelectTestKit.render();
+
+    expect((SelectTestKit.select(fixture).componentInstance as NzSelectComponent).nzNotFoundContent).toBe(
+      'No data',
+    );
+  });
+
   it('sends the chosen key to the form control and marks it touched', async () => {
     const fixture = await SelectTestKit.render();
     const select = SelectTestKit.select(fixture);
@@ -536,5 +544,21 @@ describe('s-select', () => {
 
     expect(dictionary.$getDictionary).not.toHaveBeenCalled();
     expect(SelectTestKit.labels(fixture)).toEqual(['One', 'Two']);
+  });
+
+  it('takes the empty-list message from the notFoundText input', async () => {
+    @Component({
+      imports: [SardanapalSelectComponent],
+      template: `<s-select [options]="[]" [notFoundText]="text" />`,
+    })
+    class NotFoundHostComponent {
+      readonly text = 'Nothing to pick';
+    }
+    const fixture = TestBed.createComponent(NotFoundHostComponent);
+    await SelectTestKit.settle(fixture);
+
+    expect((SelectTestKit.select(fixture).componentInstance as NzSelectComponent).nzNotFoundContent).toBe(
+      'Nothing to pick',
+    );
   });
 });

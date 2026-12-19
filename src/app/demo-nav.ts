@@ -31,6 +31,7 @@ export class DemoNav {
       new DemoNavItem('Password', '/password'),
       new DemoNavItem('Phone number', '/phone-number'),
       new DemoNavItem('Grid', '/grid'),
+      new DemoNavItem('Advance filter', '/advance-filter'),
       new DemoNavItem('Login', '/login'),
       new DemoNavItem('Change password', '/change-password'),
       new DemoNavItem('Unauthorized', '/unauthorized'),

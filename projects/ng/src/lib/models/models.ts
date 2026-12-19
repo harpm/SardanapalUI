@@ -70,6 +70,16 @@ export interface SardanapalGridColumn<TItem = unknown> {
   format?: (value: unknown, row: TItem) => string;
 }
 
+/** English defaults; a host replaces any key to localize the grid pager. */
+export interface SardanapalGridLabels {
+  /** The suffix after the page size in the size options, as in `10 / page`. */
+  perPage?: string;
+  /** Title of the previous-page button. */
+  previousPage?: string;
+  /** Title of the next-page button. */
+  nextPage?: string;
+}
+
 /**
  * One field `s-advance-filter` offers. `field` is the entity property name and
  * must match a `[Filterable]` property case-sensitively, so the host passes it
@@ -103,7 +113,7 @@ export interface SardanapalAdvanceFilterLabels {
   addCondition?: string;
   addGroup?: string;
   remove?: string;
-  apply?: string;
+  search?: string;
   clear?: string;
   /** The word between the two Between bounds. */
   betweenAnd?: string;
@@ -112,6 +122,8 @@ export interface SardanapalAdvanceFilterLabels {
   value?: string;
   yes?: string;
   no?: string;
+  /** Shown in the operator list while no field is picked, so it has no operators yet. */
+  noOperators?: string;
   /** Operator names keyed by `FilterOperator`. */
   operators?: Partial<Record<FilterOperator, string>>;
 }

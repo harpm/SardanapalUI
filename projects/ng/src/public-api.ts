@@ -55,6 +55,7 @@ export type {
   SardanapalChangePasswordLabels,
   SardanapalFilterField,
   SardanapalGridColumn,
+  SardanapalGridLabels,
   SardanapalLoginLabels,
   SardanapalNotFoundLabels,
   SardanapalUnauthorizedLabels,

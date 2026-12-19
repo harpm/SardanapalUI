@@ -59,6 +59,7 @@
               [ngModelOptions]="{ standalone: true }"
               [options]="operatorOptions(clause)"
               [placeholder]="labelOf('operator')"
+              [notFoundText]="labelOf('noOperators')"
               [size]="size"
               (ngModelChange)="onOperatorChange(clause, $event)"
             />
@@ -210,7 +211,7 @@
   <ng-container *ngTemplateOutlet="groupTemplate; context: { $implicit: draft(), depth: 0, parent: null }" />
 
   <div class="advance-filter-actions">
-    <button type="button" nz-button [nzSize]="size" (click)="apply()">{{ labelOf('apply') }}</button>
+    <button type="button" nz-button [nzSize]="size" (click)="apply()">{{ labelOf('search') }}</button>
     <button type="button" nz-button [nzSize]="size" (click)="clear()">{{ labelOf('clear') }}</button>
   </div>
 </div>

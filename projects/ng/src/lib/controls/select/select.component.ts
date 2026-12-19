@@ -85,6 +85,8 @@ export class SardanapalSelectComponent<TKey extends EntityKey = EntityKey>
   @Input() placeholder = '';
   @Input({ transform: booleanAttribute }) allowClear = true;
   @Input() size = SardanapalControlSize.Default;
+  /** Shown in the open list when there is nothing to choose. Replaces ng-zorro's Chinese default. */
+  @Input() notFoundText = 'No data';
 
   protected readonly loading = signal(false);
   private readonly loaded = signal<ReadonlyArray<SelectOption<TKey>>>([]);

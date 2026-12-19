@@ -89,7 +89,7 @@ export class SardanapalAdvanceFilterComponent implements OnChanges {
     addCondition: 'Add condition',
     addGroup: 'Add group',
     remove: 'Remove',
-    apply: 'Apply',
+    search: 'Search',
     clear: 'Clear',
     betweenAnd: 'and',
     field: 'Field',
@@ -97,6 +97,7 @@ export class SardanapalAdvanceFilterComponent implements OnChanges {
     value: 'Value',
     yes: 'Yes',
     no: 'No',
+    noOperators: 'Select a field first',
   };
 
   private static readonly defaultOperatorNames: Record<FilterOperator, string> = {

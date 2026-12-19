@@ -21,6 +21,7 @@ import {
 } from '@harpm/sardanapal-ng';
 import { of, type Observable } from 'rxjs';
 import { DemoPageComponent } from './demo-page.component';
+import { NzSpaceModule } from 'ng-zorro-antd/space';
 
 interface Person {
   id: number;
@@ -139,14 +140,15 @@ class DemoPeople implements SardanapalGridSource<Person> {
 /** The advance filter builder wired to a grid, with the wire model shown. */
 @Component({
   selector: 'app-advance-filter-page',
-  imports: [DemoPageComponent, JsonPipe, SardanapalAdvanceFilterComponent, SardanapalGridComponent],
+  imports: [DemoPageComponent, JsonPipe, SardanapalAdvanceFilterComponent, SardanapalGridComponent, NzSpaceModule],
   template: `
     <app-demo-page
       selector="s-advance-filter"
       title="Advance filter"
-      lead="Builds the Core advance filter: clauses on filterable fields under And/Or groups that nest and negate. Apply and Clear are the only commits, so the grid reloads when the user says so, not on every keystroke."
+      lead="Builds the Core advance filter: clauses on filterable fields under And/Or groups that nest and negate. Search and Clear are the only commits, so the grid reloads when the user says so, not on every keystroke."
     >
       <s-advance-filter [fields]="fields" [(filter)]="filter" [maxDepth]="4" />
+      <nz-space/>
       <pre class="wire">{{ filter | json }}</pre>
       <s-grid [client]="people" [columns]="columns" [filter]="filter" [pageSize]="5" [pageSizeOptions]="[5, 10, 25]" />
     </app-demo-page>

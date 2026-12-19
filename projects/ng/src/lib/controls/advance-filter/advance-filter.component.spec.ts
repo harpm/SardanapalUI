@@ -110,7 +110,7 @@ class AdvanceFilterTestKit {
     await AdvanceFilterTestKit.settle(fixture);
   }
 
-  /** Clicks Apply or Clear, which sit on the panel rather than inside a group. */
+  /** Clicks Search or Clear, which sit on the panel rather than inside a group. */
   static async clickAction(fixture: ComponentFixture<unknown>, text: string): Promise<void> {
     const bar = (fixture.nativeElement as HTMLElement).querySelector('.advance-filter-actions');
     const button = bar
@@ -224,7 +224,7 @@ describe('s-advance-filter', () => {
     await AdvanceFilterTestKit.settle(fixture);
     await AdvanceFilterTestKit.click(fixture, root, 'Add condition');
 
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
     expect(host.emitted).toEqual([
       {
         logic: FilterLogic.And,
@@ -244,9 +244,19 @@ describe('s-advance-filter', () => {
     const root = AdvanceFilterTestKit.root(fixture);
 
     await AdvanceFilterTestKit.click(fixture, root, 'Add condition');
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
 
     expect(fixture.componentInstance.emitted).toEqual([null]);
+  });
+
+  it('tells the operator select why it is empty before a field is picked', async () => {
+    const fixture = await AdvanceFilterTestKit.render();
+    const root = AdvanceFilterTestKit.root(fixture);
+
+    await AdvanceFilterTestKit.click(fixture, root, 'Add condition');
+
+    expect(AdvanceFilterTestKit.operatorKeys(fixture)).toEqual([]);
+    expect(AdvanceFilterTestKit.sSelects(fixture)[1].notFoundText).toBe('Select a field first');
   });
 
   it('offers operators by field type and resets an operator the new type cannot take', async () => {
@@ -269,7 +279,7 @@ describe('s-advance-filter', () => {
 
     AdvanceFilterTestKit.numbers(fixture)[0].triggerEventHandler('ngModelChange', 5);
     await AdvanceFilterTestKit.settle(fixture);
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
 
     expect(fixture.componentInstance.emitted.at(-1)).toMatchObject({
       clauses: [{ field: 'age', operator: FilterOperator.Equals, value: 5 }],
@@ -289,7 +299,7 @@ describe('s-advance-filter', () => {
     AdvanceFilterTestKit.numbers(fixture)[0].triggerEventHandler('ngModelChange', 10);
     AdvanceFilterTestKit.numbers(fixture)[1].triggerEventHandler('ngModelChange', 20);
     await AdvanceFilterTestKit.settle(fixture);
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
 
     expect(fixture.componentInstance.emitted.at(-1)).toEqual({
       logic: FilterLogic.And,
@@ -306,7 +316,7 @@ describe('s-advance-filter', () => {
     await AdvanceFilterTestKit.click(fixture, root, 'Add condition');
     await AdvanceFilterTestKit.pick(fixture, AdvanceFilterTestKit.selects(fixture)[0], 'active');
     await AdvanceFilterTestKit.pick(fixture, AdvanceFilterTestKit.selects(fixture)[2], 'true');
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
 
     expect(fixture.componentInstance.emitted.at(-1)).toMatchObject({
       clauses: [{ field: 'active', operator: FilterOperator.Equals, value: true }],
@@ -318,7 +328,7 @@ describe('s-advance-filter', () => {
     await AdvanceFilterTestKit.pick(fixture, AdvanceFilterTestKit.selects(fixture)[1], FilterOperator.In);
     expect(AdvanceFilterTestKit.sSelects(fixture)[2].multiple).toBe(true);
     await AdvanceFilterTestKit.pick(fixture, AdvanceFilterTestKit.selects(fixture)[2], [1, 2]);
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
 
     expect(fixture.componentInstance.emitted.at(-1)).toMatchObject({
       clauses: [{ field: 'cityId', operator: FilterOperator.In, value: [1, 2] }],
@@ -354,7 +364,7 @@ describe('s-advance-filter', () => {
     AdvanceFilterTestKit.switches(fixture)[1].triggerEventHandler('ngModelChange', true);
     await AdvanceFilterTestKit.settle(fixture);
 
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
 
     expect(host.emitted.at(-1)).toEqual({
       logic: FilterLogic.And,
@@ -409,7 +419,7 @@ describe('s-advance-filter', () => {
     expect(AdvanceFilterTestKit.valueInputs(fixture)[0].value).toBe('a');
 
     await AdvanceFilterTestKit.click(fixture, root, 'Add condition');
-    await AdvanceFilterTestKit.clickAction(fixture, 'Apply');
+    await AdvanceFilterTestKit.clickAction(fixture, 'Search');
     expect(host.emitted.at(-1)?.clauses).toHaveLength(1);
     await AdvanceFilterTestKit.settle(fixture);
     expect(AdvanceFilterTestKit.rows(fixture)).toBe(2);

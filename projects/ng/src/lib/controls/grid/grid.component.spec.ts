@@ -3,12 +3,15 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import type { FilterGroup, GridResult } from '@harpm/sardanapal-client';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSelectComponent } from 'ng-zorro-antd/select';
 import { NzTableComponent, NzThAddOnComponent } from 'ng-zorro-antd/table';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   SardanapalGridComponent,
+  SardanapalSelectComponent,
   type SardanapalGridColumn,
+  type SardanapalGridLabels,
   type SardanapalGridSource,
 } from '../../../public-api';
 import { ControlTestKit } from '../test-kit';
@@ -29,6 +32,8 @@ interface Person {
       [searchFields]="fields()"
       [pageSize]="pageSize()"
       [filter]="filter()"
+      [labels]="labels()"
+      [emptyText]="emptyText()"
       (loaded)="loaded.push($event)"
     />
   `,
@@ -38,6 +43,8 @@ class GridHostComponent {
   readonly fields = signal<unknown>(null);
   readonly pageSize = signal(25);
   readonly filter = signal<FilterGroup | null>(null);
+  readonly emptyText = signal('No data');
+  readonly labels = signal<SardanapalGridLabels>({});
   @ViewChild(SardanapalGridComponent) grid!: SardanapalGridComponent<Person>;
   readonly loaded: GridResult<Person>[] = [];
   readonly columns: SardanapalGridColumn<Person>[] = [
@@ -84,6 +91,49 @@ class GridTestKit {
     return fixture.debugElement.query(By.directive(NzTableComponent));
   }
 
+  /** The text of each pager item in order: page numbers and the ellipses. */
+  static pageItems(fixture: ComponentFixture<unknown>): string[] {
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.s-grid-pages > li')).map(
+      (item) => item.textContent?.trim() ?? '',
+    );
+  }
+
+  static pagerButton(fixture: ComponentFixture<unknown>, selector: string): HTMLButtonElement {
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(selector);
+    if (!button) {
+      throw new Error(`no "${selector}" button in the pager`);
+    }
+    return button;
+  }
+
+  static async clickPage(fixture: ComponentFixture<unknown>, page: number): Promise<void> {
+    const button = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.s-grid-page:not(.s-grid-jump)'),
+    ).find((element) => element.textContent?.trim() === String(page));
+    if (!button) {
+      throw new Error(`no page ${page} in the pager`);
+    }
+    button.click();
+    await GridTestKit.settle(fixture);
+  }
+
+  /** The ellipses: the leftmost jumps back, the rightmost jumps forward. */
+  static async clickJump(fixture: ComponentFixture<unknown>, which: 'before' | 'after'): Promise<void> {
+    const jumps = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.s-grid-jump');
+    const button = jumps[which === 'before' ? 0 : jumps.length - 1];
+    if (!button) {
+      throw new Error(`no "${which}" jump in the pager`);
+    }
+    button.click();
+    await GridTestKit.settle(fixture);
+  }
+
+  /** Chooses a page size in the grid's size select. */
+  static async changePageSize(fixture: ComponentFixture<unknown>, size: number): Promise<void> {
+    fixture.debugElement.query(By.directive(NzSelectComponent)).triggerEventHandler('ngModelChange', size);
+    await GridTestKit.settle(fixture);
+  }
+
   static header(fixture: ComponentFixture<unknown>, index: number) {
     return fixture.debugElement.queryAll(By.directive(NzThAddOnComponent))[index];
   }
@@ -127,19 +177,18 @@ describe('s-grid', () => {
   it('asks for the next page, zero-based, and keeps the total', async () => {
     const client = GridTestKit.client(GridTestKit.people, 80);
     const fixture = await GridTestKit.render(client);
+    expect(GridTestKit.pageItems(fixture)).toEqual(['1', '2', '3', '4']);
 
-    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 3);
-    await GridTestKit.settle(fixture);
+    await GridTestKit.clickPage(fixture, 3);
 
     expect(GridTestKit.calls(client).at(-1)).toMatchObject({ pageIndex: 2, pageSize: 25 });
-    expect(GridTestKit.table(fixture).componentInstance.nzTotal).toBe(80);
   });
 
   it('does not reload for the page it is already on', async () => {
     const client = GridTestKit.client(GridTestKit.people);
     const fixture = await GridTestKit.render(client);
 
-    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 1);
+    await GridTestKit.clickPage(fixture, 1);
 
     expect(client.$getAll).toHaveBeenCalledTimes(1);
   });
@@ -147,10 +196,9 @@ describe('s-grid', () => {
   it('goes back to the first page when the page size changes', async () => {
     const client = GridTestKit.client(GridTestKit.people, 200);
     const fixture = await GridTestKit.render(client);
-    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 3);
+    await GridTestKit.clickPage(fixture, 3);
 
-    GridTestKit.table(fixture).triggerEventHandler('nzPageSizeChange', 50);
-    await GridTestKit.settle(fixture);
+    await GridTestKit.changePageSize(fixture, 50);
 
     expect(GridTestKit.calls(client).at(-1)).toMatchObject({ pageIndex: 0, pageSize: 50 });
   });
@@ -158,7 +206,7 @@ describe('s-grid', () => {
   it('sorts by a column, then flips the direction, from the first page', async () => {
     const client = GridTestKit.client(GridTestKit.people, 80);
     const fixture = await GridTestKit.render(client);
-    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 2);
+    await GridTestKit.clickPage(fixture, 2);
 
     GridTestKit.header(fixture, 0).triggerEventHandler('nzSortOrderChange', 'ascend');
     expect(GridTestKit.calls(client).at(-1)).toMatchObject({ sortId: 'name', sortAscending: true, pageIndex: 0 });
@@ -185,7 +233,7 @@ describe('s-grid', () => {
   it('searches from the first page when the search fields change', async () => {
     const client = GridTestKit.client(GridTestKit.people, 80);
     const fixture = await GridTestKit.render(client);
-    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 3);
+    await GridTestKit.clickPage(fixture, 3);
 
     fixture.componentInstance.fields.set({ name: 'al' });
     await GridTestKit.settle(fixture);
@@ -196,7 +244,7 @@ describe('s-grid', () => {
   it('sends the advance filter and searches from the first page when it changes', async () => {
     const client = GridTestKit.client(GridTestKit.people, 80);
     const fixture = await GridTestKit.render(client);
-    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 3);
+    await GridTestKit.clickPage(fixture, 3);
 
     fixture.componentInstance.filter.set({
       logic: 1,
@@ -226,7 +274,7 @@ describe('s-grid', () => {
   it('reload fetches the current page again', async () => {
     const client = GridTestKit.client(GridTestKit.people, 80);
     const fixture = await GridTestKit.render(client);
-    GridTestKit.table(fixture).triggerEventHandler('nzPageIndexChange', 2);
+    await GridTestKit.clickPage(fixture, 2);
 
     fixture.componentInstance.grid.reload();
 
@@ -244,6 +292,67 @@ describe('s-grid', () => {
     expect(error).toHaveBeenCalledWith('Not allowed');
     expect(GridTestKit.cells(fixture)).toEqual([]);
     expect(fixture.componentInstance.loaded).toEqual([]);
+  });
+
+  it('shows a meaningful message when the page is empty, and takes it from the emptyText input', async () => {
+    const fixture = await GridTestKit.render(GridTestKit.client([]));
+
+    const placeholder = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('.ant-table-placeholder')?.textContent?.trim();
+    expect(placeholder()).toBe('No data');
+
+    fixture.componentInstance.emptyText.set('Nothing to show');
+    await GridTestKit.settle(fixture);
+    expect(placeholder()).toBe('Nothing to show');
+  });
+
+  it('hides the pager while there are no rows', async () => {
+    const fixture = await GridTestKit.render(GridTestKit.client([]));
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.s-grid-pager')).toBeNull();
+  });
+
+  it('labels the pager in English and takes the strings from labels', async () => {
+    const fixture = await GridTestKit.render(GridTestKit.client(GridTestKit.people, 80));
+    const sizeSelect = fixture.debugElement.query(By.directive(SardanapalSelectComponent))
+      .componentInstance as SardanapalSelectComponent;
+    const prev = GridTestKit.pagerButton(fixture, '.s-grid-prev');
+    const next = GridTestKit.pagerButton(fixture, '.s-grid-next');
+
+    expect(sizeSelect.options.map((option) => String(option.value))).toEqual([
+      '10 / page',
+      '25 / page',
+      '50 / page',
+      '100 / page',
+    ]);
+    expect(prev.title).toBe('Previous page');
+    expect(next.title).toBe('Next page');
+
+    fixture.componentInstance.labels.set({ perPage: 'rows', previousPage: 'Go back' });
+    await GridTestKit.settle(fixture);
+
+    expect(sizeSelect.options.map((option) => String(option.value))).toEqual([
+      '10 rows',
+      '25 rows',
+      '50 rows',
+      '100 rows',
+    ]);
+    expect(prev.title).toBe('Go back');
+  });
+
+  it('opens a window around the current page and jumps five pages on the ellipsis', async () => {
+    const client = GridTestKit.client(GridTestKit.people, 800); // 32 pages of 25
+    const fixture = await GridTestKit.render(client);
+
+    expect(GridTestKit.pageItems(fixture)).toEqual(['1', '2', '3', '4', '5', '…', '32']);
+
+    await GridTestKit.clickJump(fixture, 'after');
+    expect(GridTestKit.pageItems(fixture)).toEqual(['1', '…', '5', '6', '7', '…', '32']);
+    expect(GridTestKit.calls(client).at(-1)).toMatchObject({ pageIndex: 5 });
+
+    await GridTestKit.clickJump(fixture, 'before');
+    expect(GridTestKit.pageItems(fixture)).toEqual(['1', '2', '3', '4', '5', '…', '32']);
+    expect(GridTestKit.calls(client).at(-1)).toMatchObject({ pageIndex: 0 });
   });
 
   it('empties the grid when the request fails and recovers on reload', async () => {

@@ -7,6 +7,8 @@ import {
   SardanapalHttpError,
   StatusCode,
   GridSearchModelFactory,
+  FilterLogic,
+  FilterOperator,
 } from '../index';
 
 const baseUrl = 'http://localhost:5000';
@@ -79,6 +81,20 @@ describe('crud client', () => {
       totalCount: 0,
     });
     expect(result.data?.list).toEqual([{ id: 1 }]);
+  });
+
+  it('$getAll posts the advance filter as `filter`', async () => {
+    const { client, calls } = createClient(() => ({ data: succeeded({ list: [], searchModel: {} }) }));
+    const crud = new SardanapalCrudClient({ client, resource: 'orders' });
+    const filter = {
+      logic: FilterLogic.Or,
+      negate: false,
+      clauses: [{ field: 'name', operator: FilterOperator.Contains, value: 'a' }],
+    };
+
+    await firstValueFrom(crud.$getAll({ filter }));
+
+    expect(calls[0].body).toMatchObject({ filter });
   });
 
   it('$add posts the new model and returns the new key', async () => {

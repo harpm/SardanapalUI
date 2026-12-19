@@ -101,6 +101,12 @@ describe('SardanapalNg.providers', () => {
 
     expect(TestBed.inject(SARDANAPAL_DIRECTION_SERVICE).getDirection()).toBe('rtl');
   });
+
+  it('starts ng-zorro on the English locale', () => {
+    NgTestKit.configure();
+
+    expect(TestBed.inject(NzI18nService).getLocale()).toBe(en_US);
+  });
 });
 
 describe('SardanapalNgDirectionBridge', () => {

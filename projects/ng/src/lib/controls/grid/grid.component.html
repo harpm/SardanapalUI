@@ -2,15 +2,10 @@
   #table
   [nzData]="rows()"
   [nzFrontPagination]="false"
+  [nzShowPagination]="false"
   [nzLoading]="loading()"
-  [nzTotal]="total()"
-  [nzPageIndex]="pageIndex() + 1"
-  [nzPageSize]="currentPageSize()"
-  [nzPageSizeOptions]="pageSizeOptions"
-  [nzShowSizeChanger]="showSizeChanger"
+  [nzNoResult]="emptyText"
   [nzSize]="size"
-  (nzPageIndexChange)="onPageIndex($event)"
-  (nzPageSizeChange)="onPageSize($event)"
 >
   <thead>
     <tr>
@@ -38,3 +33,52 @@
     }
   </tbody>
 </nz-table>
+@if (total() > 0) {
+  <div class="s-grid-pager">
+    <button
+      type="button"
+      nz-button
+      class="s-grid-prev"
+      [disabled]="pageIndex() === 0"
+      [title]="labelOf('previousPage')"
+      (click)="onPageIndex(pageIndex())"
+    >
+      ‹
+    </button>
+    <ul class="s-grid-pages">
+      @for (item of pagerItems(); track $index) {
+        <li>
+          <button
+            type="button"
+            nz-button
+            class="s-grid-page"
+            [class.s-grid-jump]="item.jump"
+            [nzType]="item.current ? 'primary' : 'default'"
+            (click)="onPageIndex(item.page)"
+          >
+            {{ item.jump ? '…' : item.page }}
+          </button>
+        </li>
+      }
+    </ul>
+    <button
+      type="button"
+      nz-button
+      class="s-grid-next"
+      [disabled]="pageIndex() === totalPages() - 1"
+      [title]="labelOf('nextPage')"
+      (click)="onPageIndex(pageIndex() + 2)"
+    >
+      ›
+    </button>
+    @if (showSizeChanger) {
+      <s-select
+        class="s-grid-size"
+        [options]="sizeOptions()"
+        [ngModel]="currentPageSize()"
+        [allowClear]="false"
+        (ngModelChange)="onPageSize($event)"
+      />
+    }
+  </div>
+}

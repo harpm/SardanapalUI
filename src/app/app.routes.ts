@@ -5,6 +5,7 @@ import {
   SardanapalHasRoleGuard,
 } from '@harpm/sardanapal-ng';
 import { AdminPageComponent } from './pages/admin.page';
+import { AdvanceFilterPageComponent } from './pages/advance-filter.page';
 import { ChangePasswordPageComponent } from './pages/change-password.page';
 import { CheckboxPageComponent } from './pages/checkbox.page';
 import { DatePageComponent } from './pages/date.page';
@@ -36,6 +37,7 @@ export const appRoutes: Routes = [
   { path: 'password', component: PasswordPageComponent },
   { path: 'phone-number', component: PhoneNumberPageComponent },
   { path: 'grid', component: GridPageComponent },
+  { path: 'advance-filter', component: AdvanceFilterPageComponent },
   { path: 'login', component: LoginPageComponent },
   { path: 'change-password', component: ChangePasswordPageComponent },
   { path: 'unauthorized', component: UnauthorizedPageComponent },

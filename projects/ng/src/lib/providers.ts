@@ -12,6 +12,7 @@ import {
   type KeyValueStorage,
 } from '@harpm/sardanapal-client';
 import { SardanapalAuthService } from '@harpm/sardanapal-identity-client';
+import { en_US, NZ_I18N } from 'ng-zorro-antd/i18n';
 import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
 import { SardanapalNgBackHandler } from './services/back-handler';
 import { SardanapalNgDirectionBridge } from './direction-bridge';
@@ -29,7 +30,9 @@ import {
  * Entry point for an Angular host. Registers the shared HTTP client, the auth
  * service and the direction service under their tokens, and starts the back
  * handler, the direction bridge and, unless turned off, the error toasts and
- * the not-found interceptor.
+ * the not-found interceptor. It also starts ng-zorro on its `en_US` locale, so
+ * ng-zorro strings are English by default; `SardanapalNgLocaleService.setCulture`
+ * switches the locale at runtime.
  *
  * ```ts
  * export const appConfig: ApplicationConfig = {
@@ -50,6 +53,7 @@ export class SardanapalNg {
       { provide: SARDANAPAL_HTTP_CLIENT, useFactory: SardanapalNg.createHttpClient },
       { provide: SARDANAPAL_AUTH_SERVICE, useFactory: SardanapalNg.createAuthService },
       { provide: SARDANAPAL_DIRECTION_SERVICE, useFactory: SardanapalNg.createDirectionService },
+      { provide: NZ_I18N, useValue: en_US },
       provideNzNativeDateAdapter(),
       provideEnvironmentInitializer(() => SardanapalNg.start()),
     ]);

@@ -28,6 +28,7 @@ export { SardanapalSwitchComponent } from './lib/controls/switch/switch.componen
 export { SardanapalPasswordComponent } from './lib/controls/password/password.component';
 export { SardanapalPhoneNumberComponent } from './lib/controls/phone-number/phone-number.component';
 export { SardanapalChangePasswordComponent } from './lib/controls/change-password/change-password.component';
+export { SardanapalAdvanceFilterComponent } from './lib/controls/advance-filter/advance-filter.component';
 export { SardanapalGridComponent } from './lib/controls/grid/grid.component';
 export { SardanapalLoginComponent } from './lib/controls/login/login.component';
 export { SardanapalUnauthorizedComponent } from './lib/controls/unauthorized/unauthorized.component';
@@ -50,8 +51,11 @@ export {
   SardanapalLoginModel,
 } from './lib/models/models';
 export type {
+  SardanapalAdvanceFilterLabels,
   SardanapalChangePasswordLabels,
+  SardanapalFilterField,
   SardanapalGridColumn,
+  SardanapalGridLabels,
   SardanapalLoginLabels,
   SardanapalNotFoundLabels,
   SardanapalUnauthorizedLabels,

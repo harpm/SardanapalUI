@@ -22,5 +22,7 @@ export class SardanapalNumericComponent extends SardanapalControlBase<number> {
   @Input() precision: number | null = null;
   @Input() placeholder = '';
   @Input({ transform: booleanAttribute }) readonly = false;
+  /** Shows the up/down stepper buttons. */
+  @Input({ transform: booleanAttribute }) enableStepper = true;
   @Input() size = SardanapalControlSize.Default;
 }

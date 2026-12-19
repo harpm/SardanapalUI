@@ -1,0 +1,217 @@
+<div class="advance-filter">
+  <ng-template #groupTemplate let-group let-depth="depth" let-parent="parent">
+    <div class="advance-filter-group" [class.advance-filter-sub]="depth > 0">
+      <div class="advance-filter-group-bar">
+        @if (parent) {
+          <button
+            type="button"
+            nz-button
+            nzType="text"
+            nzDanger
+            class="advance-filter-remove-group"
+            [nzSize]="size"
+            [attr.aria-label]="labelOf('remove')"
+            [title]="labelOf('remove')"
+            (click)="removeGroup(parent, group)"
+          >
+            ×
+          </button>
+        }
+        <nz-radio-group
+          class="advance-filter-logic"
+          [ngModel]="group.logic"
+          [ngModelOptions]="{ standalone: true }"
+          [nzSize]="size"
+          [nzButtonStyle]="'solid'"
+          (ngModelChange)="setLogic(group, $event)"
+        >
+          <label nz-radio-button [nzValue]="logic.And">{{ labelOf('and') }}</label>
+          <label nz-radio-button [nzValue]="logic.Or">{{ labelOf('or') }}</label>
+        </nz-radio-group>
+        @if (hasConditions(group)) {
+          <span class="advance-filter-not">
+            {{ labelOf('not') }}
+            <nz-switch
+              [ngModel]="group.negate"
+              [ngModelOptions]="{ standalone: true }"
+              [nzSize]="switchSize()"
+              (ngModelChange)="setNegate(group, $event)"
+            />
+          </span>
+        }
+      </div>
+
+      <div class="advance-filter-rows">
+        @for (clause of group.clauses ?? []; track $index; let last = $last) {
+          <div class="advance-filter-row">
+            <s-select
+              class="advance-filter-field"
+              [ngModel]="clause.field"
+              [ngModelOptions]="{ standalone: true }"
+              [options]="fieldOptions()"
+              [placeholder]="labelOf('field')"
+              [size]="size"
+              (ngModelChange)="onFieldChange(clause, $event)"
+            />
+            <s-select
+              class="advance-filter-operator"
+              [ngModel]="clause.operator"
+              [ngModelOptions]="{ standalone: true }"
+              [options]="operatorOptions(clause)"
+              [placeholder]="labelOf('operator')"
+              [notFoundText]="labelOf('noOperators')"
+              [size]="size"
+              (ngModelChange)="onOperatorChange(clause, $event)"
+            />
+            @if (showsValue(clause) && definitionOf(clause); as definition) {
+              <ng-container
+                *ngTemplateOutlet="valueEditor; context: { $implicit: clause, definition: definition, bound: 'value' }"
+              />
+              @if (showsUpperValue(clause)) {
+                <span class="advance-filter-between">{{ labelOf('betweenAnd') }}</span>
+                <ng-container
+                  *ngTemplateOutlet="valueEditor; context: { $implicit: clause, definition: definition, bound: 'upperValue' }"
+                />
+              }
+            }
+            @if (last) {
+              <ng-container
+                *ngTemplateOutlet="addClauseButton; context: { $implicit: group }"
+              />
+            }
+            <button
+              type="button"
+              nz-button
+              nzType="text"
+              nzDanger
+              class="advance-filter-remove-clause"
+              [nzSize]="size"
+              [attr.aria-label]="labelOf('remove')"
+              [title]="labelOf('remove')"
+              (click)="removeClause(group, $index)"
+            >
+              ×
+            </button>
+          </div>
+        } @empty {
+          <div class="advance-filter-empty">
+            <ng-container
+              *ngTemplateOutlet="addClauseButton; context: { $implicit: group }"
+            />
+          </div>
+        }
+      </div>
+
+      @for (subGroup of group.groups ?? []; track $index) {
+        <ng-container
+          *ngTemplateOutlet="groupTemplate; context: { $implicit: subGroup, depth: depth + 1, parent: group }"
+        />
+      }
+
+      <div class="advance-filter-group-actions">
+        @if (hasConditions(group) && canAddGroup(depth)) {
+          <button
+            type="button"
+            nz-button
+            nzShape="circle"
+            class="advance-filter-add advance-filter-add-group"
+            [nzSize]="size"
+            [attr.aria-label]="labelOf('addGroup')"
+            [title]="labelOf('addGroup')"
+            (click)="addGroup(group, depth)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #addClauseButton let-group>
+    <button
+      type="button"
+      nz-button
+      nzShape="circle"
+      class="advance-filter-add advance-filter-add-clause"
+      [nzSize]="size"
+      [attr.aria-label]="labelOf('addCondition')"
+      [title]="labelOf('addCondition')"
+      (click)="addClause(group)"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  </ng-template>
+
+  <ng-template #valueEditor let-clause let-definition="definition" let-bound="bound">
+    @switch (definition.type) {
+      @case (fieldTypes.Text) {
+        <s-text-box
+          class="advance-filter-value"
+          [ngModel]="textValueOf(clause, bound)"
+          [ngModelOptions]="{ standalone: true }"
+          [placeholder]="labelOf('value')"
+          [size]="size"
+          (ngModelChange)="setValue(clause, bound, $event)"
+        />
+      }
+      @case (fieldTypes.Number) {
+        <s-numeric
+          class="advance-filter-value"
+          [ngModel]="numberValueOf(clause, bound)"
+          [ngModelOptions]="{ standalone: true }"
+          [precision]="definition.precision ?? null"
+          [placeholder]="labelOf('value')"
+          [size]="size"
+          (ngModelChange)="setValue(clause, bound, $event)"
+        />
+      }
+      @case (fieldTypes.Date) {
+        <s-date
+          class="advance-filter-value"
+          [ngModel]="dateValueOf(clause, bound)"
+          [ngModelOptions]="{ standalone: true }"
+          [showTime]="definition.showTime ?? false"
+          [placeholder]="labelOf('value')"
+          [size]="size"
+          (ngModelChange)="setValue(clause, bound, $event)"
+        />
+      }
+      @case (fieldTypes.Boolean) {
+        <s-select
+          class="advance-filter-value"
+          [ngModel]="booleanKeyOf(clause, bound)"
+          [ngModelOptions]="{ standalone: true }"
+          [options]="booleanOptions()"
+          [placeholder]="labelOf('value')"
+          [size]="size"
+          (ngModelChange)="setBooleanValue(clause, bound, $event)"
+        />
+      }
+      @case (fieldTypes.Select) {
+        <s-select
+          class="advance-filter-value"
+          [ngModel]="valueOf(clause, bound)"
+          [ngModelOptions]="{ standalone: true }"
+          [options]="definition.options ?? []"
+          [dictionary]="definition.dictionary ?? null"
+          [dictionaryFields]="definition.dictionaryFields ?? null"
+          [multiple]="isListOperator(clause)"
+          [placeholder]="labelOf('value')"
+          [size]="size"
+          (ngModelChange)="setValue(clause, bound, $event)"
+        />
+      }
+    }
+  </ng-template>
+
+  <ng-container *ngTemplateOutlet="groupTemplate; context: { $implicit: draft(), depth: 0, parent: null }" />
+
+  <div class="advance-filter-actions">
+    <button type="button" nz-button [nzSize]="size" (click)="apply()">{{ labelOf('search') }}</button>
+    <button type="button" nz-button [nzSize]="size" (click)="clear()">{{ labelOf('clear') }}</button>
+  </div>
+</div>

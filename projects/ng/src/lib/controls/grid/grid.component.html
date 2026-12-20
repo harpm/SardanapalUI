@@ -21,6 +21,9 @@
           {{ column.title }}
         </th>
       }
+      @if (rowActions) {
+        <th nzAlign="center">{{ rowActionsTitle }}</th>
+      }
     </tr>
   </thead>
   <tbody>
@@ -28,6 +31,11 @@
       <tr>
         @for (column of columns; track column.field) {
           <td [nzAlign]="column.align ?? null">{{ cellText(row, column) }}</td>
+        }
+        @if (rowActions; as actions) {
+          <td nzAlign="center">
+            <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+          </td>
         }
       </tr>
     }

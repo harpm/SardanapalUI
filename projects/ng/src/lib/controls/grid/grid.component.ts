@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -10,6 +11,7 @@ import {
   signal,
   type OnChanges,
   type SimpleChanges,
+  type TemplateRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -57,7 +59,7 @@ interface GridPagerItem {
  */
 @Component({
   selector: 's-grid',
-  imports: [FormsModule, NzButtonModule, NzTableModule, SardanapalSelectComponent],
+  imports: [FormsModule, NgTemplateOutlet, NzButtonModule, NzTableModule, SardanapalSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ':host { display: block; }',
@@ -77,6 +79,9 @@ export class SardanapalGridComponent<TItem extends object = Record<string, unkno
   /** A CRUD or panel client. */
   @Input({ required: true }) client!: SardanapalGridSource<TItem>;
   @Input({ required: true }) columns!: ReadonlyArray<SardanapalGridColumn<TItem>>;
+  /** Optional last column. The template's implicit value is the current row. */
+  @Input() rowActions: TemplateRef<{ $implicit: TItem }> | null = null;
+  @Input() rowActionsTitle = 'Actions';
   /** The search VM sent as `fields`. Pass a new object to search again. */
   @Input() searchFields: unknown = null;
   @Input() pageSize = DEFAULT_PAGE_SIZE;

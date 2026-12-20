@@ -26,6 +26,9 @@ interface Person {
 @Component({
   imports: [SardanapalGridComponent],
   template: `
+    <ng-template #actions let-person>
+      <button (click)="selected.set(person)">{{ person.name }}</button>
+    </ng-template>
     <s-grid
       [client]="client()"
       [columns]="columns"
@@ -34,6 +37,8 @@ interface Person {
       [filter]="filter()"
       [labels]="labels()"
       [emptyText]="emptyText()"
+      [rowActions]="showActions() ? actions : null"
+      rowActionsTitle="Manage"
       (loaded)="loaded.push($event)"
     />
   `,
@@ -44,6 +49,8 @@ class GridHostComponent {
   readonly pageSize = signal(25);
   readonly filter = signal<FilterGroup | null>(null);
   readonly emptyText = signal('No data');
+  readonly showActions = signal(false);
+  readonly selected = signal<Person | null>(null);
   readonly labels = signal<SardanapalGridLabels>({});
   @ViewChild(SardanapalGridComponent) grid!: SardanapalGridComponent<Person>;
   readonly loaded: GridResult<Person>[] = [];
@@ -145,6 +152,21 @@ class GridTestKit {
 
 describe('s-grid', () => {
   beforeEach(() => ControlTestKit.installBrowserStubs());
+
+  it('appends an optional action column with each row as the template context', async () => {
+    const fixture = await GridTestKit.render();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelectorAll('thead th')).toHaveLength(3);
+
+    fixture.componentInstance.showActions.set(true);
+    await GridTestKit.settle(fixture);
+
+    expect(host.querySelector('thead th:last-child')?.textContent?.trim()).toBe('Manage');
+    const buttons = host.querySelectorAll<HTMLButtonElement>('tbody td:last-child button');
+    expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual(['Ali', 'Sara']);
+    buttons[1].click();
+    expect(fixture.componentInstance.selected()).toBe(GridTestKit.people[1]);
+  });
 
   it('loads the first page when created', async () => {
     const client = GridTestKit.client(GridTestKit.people);

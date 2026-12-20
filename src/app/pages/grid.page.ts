@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import {
   GridSearchModelFactory,
   Response,
@@ -12,6 +12,7 @@ import {
   type SardanapalGridColumn,
   type SardanapalGridSource,
 } from '@harpm/sardanapal-ng';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 import { of, type Observable } from 'rxjs';
 import { DemoPageComponent } from './demo-page.component';
 
@@ -60,19 +61,44 @@ class DemoPeople implements SardanapalGridSource<Person> {
 /** Grid backed by local rows, with paging and sorting. */
 @Component({
   selector: 'app-grid-page',
-  imports: [DemoPageComponent, SardanapalGridComponent],
+  imports: [DemoPageComponent, NzButtonModule, SardanapalGridComponent],
   template: `
     <app-demo-page
       selector="s-grid"
       title="Grid"
-      lead="Pages and sorts through getAll. These rows are local stand-ins. Sorting and the page size go through the same search model a host would receive."
+      lead="Sort and page local sample rows through getAll. Use the Details column to inspect a row."
     >
-      <s-grid [client]="people" [columns]="columns" [pageSizeOptions]="[10, 25]" />
+      <ng-template #personActions let-person>
+        <button
+          nz-button
+          nzSize="small"
+          type="button"
+          [attr.aria-label]="'View details for ' + person.name"
+          (click)="selectedPerson.set(person)"
+        >
+          View
+        </button>
+      </ng-template>
+
+      <s-grid
+        [client]="people"
+        [columns]="columns"
+        [pageSizeOptions]="[10, 25]"
+        [rowActions]="personActions"
+        rowActionsTitle="Details"
+      />
+
+      <div role="status">
+        @if (selectedPerson(); as person) {
+          <p><strong>{{ person.name }}</strong> · Age {{ person.age }} · ID {{ person.id }}</p>
+        }
+      </div>
     </app-demo-page>
   `,
 })
 export class GridPageComponent {
   protected readonly people = new DemoPeople();
+  protected readonly selectedPerson = signal<Person | null>(null);
   protected readonly columns: SardanapalGridColumn<Person>[] = [
     { field: 'name', title: 'Name', sortable: true },
     { field: 'age', title: 'Age', sortable: true, align: SardanapalAlign.Right },
